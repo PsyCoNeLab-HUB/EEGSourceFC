@@ -183,7 +183,8 @@ deletes.
   frontal ones the smallest. Compare a region between recordings or
   groups.
 - **Data rank** (`stage1_summary.csv`, `data_rank`): the number of
-  independent signals in the channels used, from the eigenvalues of their
+  independent signals in the channels used, after the average reference
+  (as the inverse solutions see them), from the eigenvalues of their
   covariance, by MNE-Python's rule for data stored as 32-bit floats
   (`connectivity.signal_rank`: eigenvalues above 5 × 10⁻¹¹ of the largest
   for 60 channels, 2.4 × 10⁻¹⁰ for 129), so that the rounding of 32-bit

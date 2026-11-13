@@ -21,7 +21,15 @@ What each step computes, in more detail than the README.
    eLORETA (`S.eloreta_lambda`), LCMV (`S.lcmv_lambda`; `S.lcmv_kappa`:
    `[]` inverts the regularised covariance as FieldTrip does, `'rank'`
    only within the data rank, as MNE-Python's beamformers, for data with
-   fewer independent signals than channels) or wMNE (`S.wmne`). The PCA
+   fewer independent signals than channels) or wMNE (`S.wmne`).
+   `S.eloreta_lambda` is relative: FieldTrip's eLORETA (`mkfilt_eloreta`,
+   by G. Nolte) takes it as a share of the mean eigenvalue of the matrix
+   it inverts (0.05: 5%), so it does not depend on the units of the lead
+   field. eLORETA and wMNE take the identity as noise covariance, so their
+   filters depend on the head and the channels only; LCMV uses each
+   recording's broadband covariance and unit-gain filters, without weight
+   normalisation, so within a region the deep sources (weaker lead field,
+   larger noise gain) weigh more in the region's mean. The PCA
    weights below come from the broadband covariance: one set per
    recording, the same in every band. Each region's time series comes from its sources by
    Brainstorm's scout function `S.scout_function`: `'mean'` (the default:
@@ -52,7 +60,17 @@ What each step computes, in more detail than the README.
      then the mean over those frequencies (`+connectivity/dwpli_epochs.m`).
      An estimate needs at least 10 epochs, otherwise it is NaN with a
      note. It estimates the squared wPLI: about 0 without coupling, and it
-     can be negative;
+     can be negative. Its debiasing assumes independent trials, while the
+     epochs are consecutive: for signals with a very sharp spectral peak,
+     whose phases stay related across neighbouring epochs, it leaves a
+     positive bias. In simulation (independent signals with an alpha peak,
+     7–13 Hz, 10 epochs of 6 cycles), the mean dwPLI was at most 0.002
+     with epochs drawn far apart, and with consecutive epochs 0.002 for a
+     peak 1.6 Hz wide (−3 dB), 0.005 for 1.2 Hz, 0.021 for 0.8 Hz and
+     0.074 for 0.4 Hz: negligible for a broad peak, not for a sharp one,
+     which would also make a group with sharper peaks appear more coupled.
+     Longer epochs reduce it (12 cycles: 0.001 for 0.8 Hz, 0.007 for
+     0.4 Hz);
    - AEC (correlation of the amplitude envelopes), `aec_orth` (each pair
      orthogonalised in both directions, then averaged), `aec_symorth` and
      `plv_symorth` (symmetric orthogonalisation of all regions first).
@@ -275,7 +293,10 @@ For every band, inverse method and measure of `S.static_measures`
   correlation sets, 10,000 permutations can be too few (the OpenNeuro
   example uses 50,000; `docs/validation.md`, "Permutation resolution");
   a run where no family can be selected warns
-  (`run_statistics:resolution`, `psd:resolution`). `families.csv` gives
+  (`run_statistics:resolution`, `psd:resolution`), and so does a run whose
+  families would be decided by fewer than 9 permutations beyond their
+  threshold (e = floor(α (`S.n_perm` + 1) / F − 1) < 9: a family near the
+  threshold then depends on a few permutation counts). `families.csv` gives
   the 95% Clopper–Pearson interval of each max-statistic `family_p` from
   the number of permutations (`family_p_mc_low`, `family_p_mc_high`): a
   family whose interval holds `S.alpha` × R / F may be selected or not

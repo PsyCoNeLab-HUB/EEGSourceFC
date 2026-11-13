@@ -24,7 +24,8 @@ function S = pipeline_settings()
 S.root      = fileparts(mfilename('fullpath'));
 project     = fileparts(S.root);                       % folder holding Datasets/ and Toolboxes/
 S.toolboxes = fullfile(project, 'Toolboxes');
-S.results   = fullfile(S.root, 'results');             % outputs of both stages
+S.results   = fullfile(S.root, 'results');             % outputs of both stages (a study: a folder outside the
+                                                       % code, one per configuration of the matrices)
 S.dynamic   = false;                                   % static connectivity only (this folder has no states)
 
 %% Recordings (stage 1)
@@ -36,7 +37,8 @@ S.file_pattern  = {'*.set', '*.edf', '*.bdf', '*.vhdr'};   % EDIT: one or more p
                                         % reads (.set, .edf, .bdf, .vhdr, .fif, .cnt, .mff, ...); a pattern may
                                         % name subfolders, e.g. 'sub-*/eeg/*_eeg.set' (BIDS) or '**/*.vhdr'
 S.id_regexp     = '^([^_]+)';           % EDIT: subject ID = first token of the file name without extension
-                                        % (sub-01_task-rest_eeg -> sub-01); whole name when it does not match.
+                                        % (sub-01_task-rest_eeg -> sub-01); whole name when it does not match;
+                                        % IDs with an underscore (GROUP_001_eyes-open): '^([^_]+_[^_]+)'.
                                         % Each recording needs its own ID (stage 1 stops otherwise): BIDS with
                                         % sessions, '^(sub-[^_]+_ses-[^_]+)' (sub-01_ses-1, one table row per
                                         % session), or one session per run (file_pattern 'sub-*/ses-1/eeg/*.set')
@@ -169,7 +171,12 @@ S.group_column  = 'group';      % EDIT: column of the groups; '' = group from th
 S.groups        = {'control', 'patient'};   % EDIT: values of that column, reference group first
 
 %% Statistics (run_statistics: static_analysis.m for every band and measure)
-S.run_name      = 'main';       % outputs in results/Statistics/<run_name>/
+S.run_name      = 'main';       % outputs in results/Statistics/<run_name>/ and results/PSD/<run_name>/
+S.analysis_name = '';           % a variant of the statistics on the same matrices, e.g. other covariates:
+                                % written next to the main one (<run_name>_<analysis_name>/); '' = none
+S.replace_outputs = false;      % outputs made with other settings in the same folders stop the run, with the
+                                % settings that differ (one S.results per configuration of the matrices);
+                                % true = replace them
 S.static_measures = {};         % measures analysed; {} = every measure of S.conn
 S.static_families = {'global', 'networks', 'regions', 'power'};   % feature families tested:
 %   'global'   Strength (mean node strength), ClustCoeff (mean weighted clustering coefficient),

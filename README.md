@@ -206,12 +206,16 @@ addpath(pwd);  run_full_pipeline(settings_mystudy());
 3. It runs stages 1, 2 (the power spectra) and 3 in order.
 
 Results that are already up to date are reused, so after an interruption
-or a change of settings the same command redoes only what is missing or
-changed. Up to date means made by the same code and settings from the
-same files (the content of every input file is hashed, the leadfield and
-the specparam optimiser included), with every output asked for (the
-region time series of `S.save_scouts` too). An error stops the run and
-says how to resume:
+the same command redoes only what is missing. Up to date means made by
+the same code and settings from the same files (the content of every
+input file is hashed, the leadfield and the specparam optimiser
+included), with every output asked for (the region time series of
+`S.save_scouts` too); outputs of an earlier version of the code are
+recomputed. Outputs made with other settings are never replaced
+silently: stage 1 stops (other matrices need their own `S.results`), and
+the power spectra and the statistics stop (`S.analysis_name` writes a
+variant next to them; `S.replace_outputs = true` replaces them). An error
+stops the run and says how to resume:
 - `run_full_pipeline(S, 'from', 3)` restarts at the statistics;
 - `'to', 1` stops after stage 1;
 - `'from', 2, 'to', 2` runs only the power spectra
@@ -241,8 +245,9 @@ per recording, with:
 - the channels used, missing and flat;
 - the noisiest channel's SD ratio (above 10: check the cleaning);
 - `data_rank`: the number of independent signals left after cleaning
-  (each removed ICA component or interpolated channel lowers it; the
-  rounding of data saved as 32-bit floats is not counted; below
+  and the average reference (each removed ICA component or interpolated
+  channel lowers it; the rounding of data saved as 32-bit floats is not
+  counted; below
   `S.min_channels` a warning; `run_all` prints its range);
 - the head model (`anatomy`).
 
@@ -267,8 +272,9 @@ per recording, with:
 The spectra are kept, so a change of band or test recomputes nothing.
 Details: `docs/psd.md`.
 
-*Stage 3.* In `results/Statistics/<S.run_name>/` (`main` by default; give
-each variant of the analysis its own `S.run_name`):
+*Stage 3.* In `results/Statistics/<S.run_name>/` (`main` by default; a
+variant of the statistics on the same matrices, e.g. other covariates,
+goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 1. The start of the log (`Statistical analysis/analysis_log.txt`): the
    recordings in each comparison and correlation set (those of stage 1,
    made or reused, in the subject table); a warning names any that cannot
@@ -355,7 +361,8 @@ each variant of the analysis its own `S.run_name`):
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |
-| `S.reliability_block`, `S.spectral_profile`, `S.figures`, `S.run_name` | 10 s, true, true, `main` | split halves, spectral profile, figures, output folder |
+| `S.reliability_block`, `S.spectral_profile`, `S.figures` | 10 s, true, true | split halves, spectral profile, figures |
+| `S.run_name`, `S.analysis_name`, `S.replace_outputs` | `main`, none, `false` | the folder of the statistics and of the PSD analysis; a variant of the statistics next to the existing ones (`<run>_<name>`); outputs made with other settings are kept and the run stops, naming the settings that differ, unless `S.replace_outputs = true` (stage 1: one `S.results` per configuration of the matrices) |
 | `S.psd` | run, sensor and source levels, 8 bands (delta 1–4 … beta2 20–30 Hz), relative to 1–30 Hz, five measures, 4 s Welch segments, specparam 2–40 Hz, cluster test; `region_spectra` `'signal'`; `vertex_maps` true | the PSD analysis (`docs/psd.md`); its statistics use `S.comparisons`, `S.covariates`, `S.correlations`, `S.alpha`, and `S.psd.n_perm` permutations (`[]`, the default: `S.n_perm`); a region's spectrum from its signal or from the mean of its sources' PSDs; maps of every source's power (descriptive) |
 
 Settings of the network states (and of the windows, when the window mean
@@ -404,6 +411,13 @@ a warning (`check_settings:not_used`).
   power), `psd_log.txt` (`docs/psd.md`).
 - `provenance_*.mat`: settings, toolbox versions and summary of each step.
 
+Outputs made with other settings are never replaced silently: stage 1, the
+PSD analysis and the statistics compare the settings stored with the
+outputs in their folder and stop, naming those that differ (another
+`S.results` for other matrices, `S.analysis_name` for a variant of the
+statistics, or `S.replace_outputs = true`). A run again with the same
+settings replaces its own outputs.
+
 ## 7. Limits
 
 **For** resting-state scalp EEG, already cleaned, compared between two
@@ -414,7 +428,11 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
 
 - **Cleaned data only**: no artefact removal or interpolation (average
   reference, flat channels left out; a channel SD more than 10 times the
-  median gets a warning).
+  median gets a warning). Stretches removed by the cleaning must be
+  marked by boundary events (`S.boundary_events`): joins without them are
+  invisible, and the filters and the Hilbert transform run across them.
+  Bands above about 30 Hz depend on the low-pass filter of the cleaning
+  and on muscle activity, which the pipeline does not check.
 - **Template head** by default: ICBM152 head, cortex and electrode
   positions for everyone; not for children. Another template, or each
   subject's head from a T1 MRI, can be used (`S.anatomy`,
@@ -457,14 +475,32 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   - Exploratory, outside that adjustment: the NBS (`p_both` is corrected
     over the edges of one comparison only: 30 NBS at 0.05 give about 1.5
     false components; `q_run`, Benjamini–Hochberg over the components of
-    every NBS of the run), the network enrichment, and the q of the PSD
-    clusters (Benjamini–Hochberg over cluster p, without a stated
-    guarantee).
+    every NBS of the run) and the network enrichment. The PSD clusters
+    are decided like the other tests, in the adjustment over families
+    (`cluster_p_bb`); their Benjamini–Hochberg `cluster_q` is descriptive.
+  - The adjustment over families covers the families of one run of the
+    statistics. Band power and the spectral profile tested there
+    (families `power`, `spectral`) are adjusted apart from the PSD
+    analysis, which tests band power too: the same question under two
+    adjustments, so name the one reported.
+  - Recordings left out (a failed recording, no alpha peak with
+    `S.iaf.no_peak = 'exclude'`, an alpha peak missing in the PSD) are
+    counted per group in the log, with a warning when the groups lose
+    different shares (Fisher's exact test, p < 0.05).
   - The global family's Strength, ClustCoeff and CPL are close to copies
     of each other (highly correlated across recordings): the family is
     nearly one feature.
   - The split-half reliability compares interleaved blocks of one session:
     an upper bound of test-retest reliability.
+- **Signed measures**: AEC and dwPLI can be negative. The graph features
+  use the positive part of each matrix. dwPLI's trials are consecutive
+  epochs: with a very sharp spectral peak (under about 1 Hz wide) its
+  debiasing leaves a positive bias, which a group with sharper peaks
+  would show as coupling (`docs/methods.md`, step 4; longer epochs,
+  `S.dwpli_epoch_cycles`, reduce it).
+- **Running**: there is no file locking: two MATLAB sessions must not
+  write to the same `S.results` at once. The PSD analysis computes its
+  sources from `S`: run it with the settings of stage 1.
 - **Designs**: two-group contrasts with linear covariates, and
   correlations; no more than two groups at once, interactions or repeated
   measures. Not for MEG or intracranial data.
@@ -522,7 +558,7 @@ Cite EEGSourceFC as given in `CITATION.cff` (on GitHub: "Cite this
 repository"):
 
 > Aubonnet R (2026). *EEGSourceFC: static EEG source connectivity and power
-> spectra.* Version 1.3.0, MATLAB software.
+> spectra.* Version 1.4.0, MATLAB software.
 > <https://github.com/PsyCoNeLab-HUB/EEGSourceFC>
 
 Please also cite:

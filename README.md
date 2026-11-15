@@ -229,7 +229,11 @@ stage 1 (left out of the statistics), and the files to check (step 5).
 Stage 1 takes longer with more recordings, bands and measures, the PSD
 analysis and the statistics with more permutations and families; with
 `S.parallel` (the default) the recordings run on up to `S.max_workers`
-workers.
+workers. Each worker held up to about 6.3 GB (resident memory, measured
+with 60 channels, 300 s at 1000 Hz, 15,002 sources, 68 regions and six
+bands, in stage 1), so `S.max_workers` × 6.3 GB, plus the MATLAB client
+(up to about 4 GB), should fit in the free memory (about 13 workers on
+96 GB).
 
 Each stage can also be run on its own, so that its outputs can be checked
 before the next one: `S = setup_toolboxes(settings_mystudy());` then

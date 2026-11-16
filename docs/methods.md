@@ -108,7 +108,14 @@ window settings for the same measure are separate runs, each with its own
 
 - `'full'` is how Brainstorm (time resolution "none"), FieldTrip and MNE
   estimate the static connectivity of continuous data, and the best
-  estimate of a stable coupling: every sample adds to one estimate.
+  estimate of a stable coupling: every sample adds to one estimate. The
+  windows do not enter it: `S.window_overlap`, `S.aec_window`,
+  `S.aec_step` and `S.measure_windows` leave the `'full'` matrices
+  unchanged (wPLI, ciPLV and AEC-orth bit-identical in a test). With
+  `S.filter_transition = 'window'` the band-pass filter's transition
+  follows `S.window_cycles` or `S.window_length`, which then changes
+  them; the `'full'` dwPLI is estimated over epochs of
+  `S.dwpli_epoch_cycles` cycles, its trials.
 - `'window_mean'` averages the measure over short windows. The
   estimate of a phase measure from a short window is biased upwards: in
   0.6 s windows of independent alpha-band noise wPLI is about 0.5 (over

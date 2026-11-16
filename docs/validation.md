@@ -70,7 +70,8 @@ model.
   missing folder or file; atlases by name and their order; the settings;
   a leadfield made again when its head changes; `make_anatomy` with
   Brainstorm's ICBM152 template gives the shipped cortex, scalp, atlas and
-  cap (skipped without Brainstorm's full tree).
+  cap (skipped without Brainstorm's ICBM152 template, which a git copy of
+  Brainstorm lacks: below).
 - `test_reference_connectivity`: PLV, ciPLV, wPLI, PLI (whole recording
   and windows) against Brainstorm's `process_plv1n`, AEC against
   Brainstorm's `bst_henv` and FieldTrip's `amplcorr`, the leakage-corrected
@@ -112,10 +113,10 @@ skipped, reported as incomplete, not failed):
 
 | Test | Reference |
 |---|---|
-| `test_reference_connectivity` | Brainstorm's whole tree, able to start headless (with the `brainstorm.jar` that `tools/fetch_toolboxes.sh` fetches); FieldTrip; ROInets (the copy in var-EEG-FC, in `Toolboxes/GitHub resources`) |
-| `test_reference_statistics` | PERMUTOOLS and PALM (commit 7c00e18), in `Toolboxes/GitHub resources` or on the path; statsmodels and wildboottest, in the Python virtual environment `Toolboxes/python-references` or in `python3` (stored statsmodels 0.14.5 values are compared without Python) |
+| `test_reference_connectivity` | Brainstorm's whole tree, able to start headless (with the `brainstorm.jar` that `tools/fetch_toolboxes.sh` fetches; its anatomy templates are not needed); FieldTrip; ROInets, the copy in var-EEG-FC (github.com/sahar-allouch/var-EEG-FC), unpacked as `Toolboxes/GitHub resources/var-EEG-FC-main/var-EEG-FC-main/+ROInets` |
+| `test_reference_statistics` | PERMUTOOLS (github.com/mickcrosse/PERMUTOOLS) and PALM (github.com/andersonwinkler/PALM, commit 7c00e18), as `Toolboxes/GitHub resources/PERMUTOOLS-master` and `PALM-master` or on the path; statsmodels and wildboottest 0.3.2, in the Python virtual environment `Toolboxes/python-references` (`python3 -m venv python-references`, then `python-references/bin/pip install wildboottest==0.3.2 statsmodels`) or in `python3` (stored statsmodels 0.14.5 values are compared without Python) |
 | `test_static_statistics` | the Brain Connectivity Toolbox (`Toolboxes/BCT`), for the comparison of the graph metrics only |
-| `test_anatomy` | Brainstorm's whole tree with its ICBM152 template, for `make_anatomy` |
+| `test_anatomy` | Brainstorm's whole tree with its ICBM152 template (`brainstorm3/defaults/anatomy/ICBM152`: in Brainstorm's zip, not in its git repository, which `tools/fetch_toolboxes.sh` fetches; copy that folder from the zip of the same version; `tools/make_anatomy.m` needs it too), for `make_anatomy` |
 | `test_psd` | FieldTrip and Brainstorm as fetched by `tools/fetch_toolboxes.sh` (`clusterstat`, `ft_inverse_eloreta`, Brainstorm's PSD functions) |
 
 The suite runs on R2024b and the latest MATLAB release on Linux, Windows

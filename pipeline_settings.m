@@ -95,7 +95,9 @@ S.eloreta_lambda = 0.05;        % FieldTrip default; relative (5% of the mean ei
 S.lcmv_lambda   = '5%';
 S.lcmv_kappa    = [];           % LCMV: [] = FieldTrip's rule (the regularised covariance inverted whole);
                                 % 'rank' = only its components within the data rank (as MNE-Python's
-                                % beamformers); or a number of components
+                                % beamformers); or a number of components. With fixed orientations it
+                                % changes each source's scale only, so the connectivity hardly changes
+                                % (get_inverse_solution)
 S.wmne          = struct('weightExp', 0.5, 'weightLimit', 10, 'SNR', 3);   % lower SNR = stronger regularisation
 
 %% Connectivity (stage 1)

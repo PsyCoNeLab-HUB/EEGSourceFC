@@ -347,7 +347,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.core_start`, `S.core_duration` | 0, `[]` | the analysed stretch (s); `[]` = whole recording |
 | `S.montages`, `S.atlases`, `S.inv` | `ASA_10-05_343`, `Desikan_Killiany_68`, `eloreta` | cap, atlas, inverse method(s) (`eloreta`, `lcmv`, `wmne`); the statistics analyse the first cap and atlas |
 | `S.eloreta_lambda`, `S.lcmv_lambda`, `S.wmne` | 0.05, `'5%'`, SNR 3 | regularisation (eLORETA's is relative; a lower wMNE SNR regularises more); give each value its own `S.results` |
-| `S.lcmv_kappa` | `[]` | LCMV only: `[]` inverts the regularised covariance as FieldTrip does (every component above its tolerance); `'rank'` keeps only the components within the data rank, as MNE-Python's beamformers (for data with fewer independent signals than channels: ICA-cleaned or interpolated); or a number of components |
+| `S.lcmv_kappa` | `[]` | LCMV only: `[]` inverts the regularised covariance as FieldTrip does (every component above its tolerance); `'rank'` keeps only the components within the data rank, as MNE-Python's beamformers (for data with fewer independent signals than channels: ICA-cleaned or interpolated); or a number of components. With fixed orientations (the default) it changes only each source's scale, so the connectivity hardly changes (region matrices with and without `'rank'`: r ≥ 0.9998 in a test); it matters with free orientations |
 | `S.scout_function` | `'mean'` | each region's signal from its sources, Brainstorm's scout functions: `'mean'` (sign-flipped), `'pca'` (first principal component); also `'max'`, `'power'`, `'rms'` (not linear; power and RMS have no phase: `docs/methods.md`) |
 | `S.anatomy`, `S.anatomy_individual`, `S.anatomy_fallback` | `''` (the shipped ICBM152), `false`, `false` | another head for every recording (a folder), or one folder per subject ID; subjects without one stop the run unless the fallback lets them use the ICBM152 (`docs/anatomy.md`) |
 | `S.bands` | delta 1–4, theta 4–7, alpha 7–13, beta1 13–20, beta2 20–30, gamma 30–45 Hz | any number of bands |
@@ -521,7 +521,8 @@ results = runtests('tests');  table(results)
 Three tests are skipped by design (they test the windows and the states,
 which this pipeline does not have), and a test whose reference (PALM,
 PERMUTOOLS, ROInets, the Brain Connectivity Toolbox, statsmodels,
-wildboottest) is not installed is skipped, not failed.
+wildboottest) is not installed is skipped, not failed; `docs/validation.md`
+says where to put them.
 
 The methods are checked against reference toolboxes (Brainstorm,
 FieldTrip, PALM, ROInets, PERMUTOOLS, statsmodels, wildboottest) and on

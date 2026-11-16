@@ -283,7 +283,9 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    recordings in each comparison and correlation set (those of stage 1,
    made or reused, in the subject table); a warning names any that cannot
    be tested (a comparison needs at least 2 per group and the covariates
-   + 4 in all, a correlation the covariates + 4). If the run ended "Done
+   + 4 in all, a correlation the covariates + 4); the number of families,
+   at most, and whether the permutations are enough for them (a warning
+   when not). If the run ended "Done
    with errors", `Statistical analysis/failures.csv` lists the steps that
    failed (a family, the NBS, a figure; the PSD analysis has its own, in
    `results/PSD/<S.run_name>/`); the others ran, and the adjustment over
@@ -467,7 +469,8 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
     covariates are slightly liberal at strong imbalance (about 0.055 at
     0.05) (`docs/validation.md`, "Unequal groups").
   - A family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` /
-    families; the log says how many permutations a run needs
+    families; before the tests the log counts the families (at most) and
+    says how many permutations they need, with a warning when too few
     (`docs/validation.md`, "Permutation resolution"). The decision inside
     a family is family-wise: an effect spread thinly over many tests, none
     strong, is better found by the cluster tests (PSD) or by fewer,

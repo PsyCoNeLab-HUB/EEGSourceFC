@@ -386,9 +386,15 @@ its largest statistic. So
 
     n_perm ≥ F / alpha − 1
 
-at the least, and about 10 F / alpha leaves room (9 permutations). The
-statistics state the rule at their start and the number for their
-families at their end, the PSD statistics at their start
+at the least, and about 10 F / alpha leaves room (9 permutations); the
+strongest test of a family selected alone then has `p_bb` ≥ F / (n_perm +
+1). The statistics count their families before any test, at most (the
+feature families of the settings times the comparisons and correlation
+sets with scores: `run_statistics.m`, `family_units.m`), give these
+numbers and warn when they leave fewer than 9
+(`run_statistics:resolution`), so a run with too few permutations can be
+stopped before its tests; at their end they give the numbers for the
+families tested. The PSD statistics count theirs at their start
 (`resolution_note.m`); the PSD has its own `S.psd.n_perm`. The template's
 six bands and two measures, with its four feature families and the
 spectral profile, give 43 families per comparison or correlation set, so

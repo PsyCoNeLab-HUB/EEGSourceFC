@@ -300,7 +300,9 @@ For every band, inverse method and measure of `S.static_measures`
   correlation sets, 10,000 permutations can be too few (the OpenNeuro
   example uses 50,000; `docs/validation.md`, "Permutation resolution");
   a run where no family can be selected warns
-  (`run_statistics:resolution`, `psd:resolution`), and so does a run whose
+  (`run_statistics:resolution`, `psd:resolution`; the statistics warn
+  before their tests too, from their families counted then, at most), and
+  so does a run whose
   families would be decided by fewer than 9 permutations beyond their
   threshold (e = floor(α (`S.n_perm` + 1) / F − 1) < 9: a family near the
   threshold then depends on a few permutation counts). `families.csv` gives

@@ -6,7 +6,7 @@ function S = settings_bids()
 %       addpath('examples');  S = setup_toolboxes(settings_mystudy());
 %       run_all(S);  run_statistics(S);
 S = pipeline_settings();
-S.results = fullfile(S.root, 'results_mystudy');
+S.results = '/data/mystudy/derivatives/eegsourcefc';   % outside the code folder
 
 %% Recordings: cleaned files in sub-*/eeg/ folders
 S.data          = '/data/mystudy/derivatives/cleaned';
@@ -32,4 +32,9 @@ S.comparisons   = struct('name', 'patient - control', 'A', {{'diagnosis', '==', 
 S.covariates    = {'age', 'sex'};   % text columns (sex) become indicators
 S.correlations  = struct('name', 'Symptoms', 'columns', '^PANSS_', ...
     'subjects', {{'diagnosis', '==', 'patient'}}, 'covariates', {{'age'}}, 'zero_as_missing', false);
+S.n_perm        = 20000;            % six bands x two measures x four feature families x (one comparison
+                                    % + one correlation set): with the template's 10,000 a family could be
+                                    % selected only when hardly any permutation reaches it; the first lines
+                                    % of the statistics give the number of families and what n_perm allows
+                                    % (about 10 x families / alpha leaves room)
 end

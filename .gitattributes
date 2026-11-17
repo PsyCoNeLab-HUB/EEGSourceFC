@@ -1,6 +1,7 @@
 # Text files keep LF line endings on every system, also on Windows
-# checkouts: the toolbox check compares files byte by byte (SHA-256), and
-# the code's fingerprint (code_fingerprint) hashes their bytes
+# checkouts: the toolbox check compares the files' content fingerprints
+# (MD5, file_fingerprint), and the code's fingerprint (code_fingerprint)
+# hashes their bytes
 * text=auto eol=lf
 *.mat binary
 *.png binary

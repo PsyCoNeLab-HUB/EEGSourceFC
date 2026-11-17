@@ -123,9 +123,10 @@ window settings for the same measure are separate runs, each with its own
   so it follows band power: in real recordings the window mean of wPLI is
   several times its whole-recording value and follows band power more
   closely than that value. Longer windows (`S.window_length = 2` or more) reduce the
-  bias; `dwpli` has none (about 0 without coupling in every window:
+  bias; `dwpli` has almost none (about 0 without coupling in every window:
   simulated alpha noise, 20 s windows, mean over pairs and windows below
-  0.02). For AEC the two agree closely in real recordings, and windows of 6 s every 0.5 s
+  0.02), except for signals with a very sharp spectral peak (above: its
+  consecutive epochs leave a positive bias). For AEC the two agree closely in real recordings, and windows of 6 s every 0.5 s
   are those of O'Neill et al. (2017).
 - The window mean captures a coupling whose phase lead changes over time
   (the sign of the phase difference flips, or it drifts round the
@@ -179,7 +180,12 @@ short window is the worst case. With bands anchored on the IAF
 (`S.individual_bands`) the windows, dwPLI's epochs and the filter of
 every recording are those of the band at IAF 10 Hz, not of each
 recording's band centre (6 cycles of a higher frequency are shorter), so
-the bias does not change with the IAF.
+the bias does not change with the IAF in a band of constant width (theta
+and alpha, both edges anchored). A band with one fixed edge changes
+width with the IAF (delta, 1 Hz to IAF − 6; beta1, IAF + 2 to 20 Hz), and
+its window mean's bias with it (T·B 2.4 in delta at IAF 8 against 7.2 at
+IAF 10): for those bands use the whole-recording matrices or fixed bands
+(the statistics warn).
 
 **Reliability is not validity.** A stable bias is reliable too: the
 window mean of a phase measure follows band power, which is stable within
@@ -355,8 +361,8 @@ reliability (`r_sb` below about 0.5) is attenuated: read it with care.
 
 The window mean's halves are the mean of the windows that lie wholly
 inside each half's blocks, each measure in blocks of
-max(`S.reliability_block`, 3 × its window) (`static_halves_block`, s): the
-halves share no data and about 2/3 of the windows are used (AEC's 6 s
+max(`S.reliability_block`, 3 × its window) (`static_halves_block`, s): no
+window is in both halves and about 2/3 of the windows are used (AEC's 6 s
 windows in 18 s blocks, dwPLI's windows of 60 cycles in blocks of three (18 s in alpha), the phase
 measures' short windows in 10 s blocks). The statistics leave out the
 halves of outputs made before 1.2.0 (10 s blocks for every measure) and
@@ -367,7 +373,10 @@ recordings have both halves and why the others have none. The halves are
 interleaved blocks of one session: within-session consistency, an upper
 bound of test-retest reliability, with the groups pooled (a group
 difference raises r): `r_within_groups` is r with each group's mean
-removed from both halves. A stable bias is reliable too ("Which matrix
+removed from both halves. The halves share no samples but are not wholly
+independent: both are cut from signals band-passed over the whole piece,
+and `aec_orth`'s leakage correction is fitted on the whole recording, so
+the reliability is a little inflated, most in the low bands. A stable bias is reliable too ("Which matrix
 for phase measures"): reliability does not show that a feature measures
 coupling.
 

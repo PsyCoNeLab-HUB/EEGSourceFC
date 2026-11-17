@@ -16,8 +16,9 @@ model.
   whole-recording outputs of the sliding-window functions.
 - `test_static_settings`: the static settings and their checks (the
   defaults, the warning for settings of the windows, the scout function,
-  `S.lcmv_kappa`, the warning for dwPLI in bands anchored on the alpha
-  frequency), the outputs folder, what changes the cache keys.
+  `S.lcmv_kappa`, dwPLI in bands anchored on the alpha frequency without a
+  warning: its epochs are those of the band at IAF 10 Hz), the outputs
+  folder, what changes the cache keys.
   `test_template`: this folder's template and the examples.
 - `test_static_stage1`: stage 1 on simulated recordings in a BIDS layout:
   the outputs, the cache (skipped when nothing changed, redone when a
@@ -38,6 +39,13 @@ model.
   matrices with a planted network; temporal channels named T3/T4, groups
   from the IDs, the sample-size report, the channel sets of a cap without
   10-20 names.
+- `test_static_decisions`: the adjustment over families (selection,
+  `p_bb`, a test without a p, the Simes branch, the Monte Carlo interval)
+  and the NBS q over a run, by hand; the families counted before the
+  tests; the spin permutations (against the brute-force matching); the
+  coding and choice of covariates; the NBS component size `'intensity'`;
+  and the default configuration (window mean, four feature families) end
+  to end.
 - `test_static_integration`: both steps and the PSD analysis on a BIDS
   dataset (three file formats, `participants.tsv`), run by
   `run_full_pipeline` (the order of the stages, numbered 1–3, its `'from'`
@@ -358,8 +366,10 @@ family has at least one significant test, and both p-values reach
 1 / (n_perm + 1) whatever the size of the family. `q_fdr` stays in the
 tables as a description. The decision inside a family is family-wise: an
 effect spread thinly over many tests, none strong, is found less often
-than with FDR inside the family; the PSD's cluster tests cover spread
-effects.
+than with FDR inside the family. The PSD's cluster tests help only inside
+a family that the max-statistic selected (`docs/psd.md`): a thin spread
+effect whose strongest test does not select its family is not found by
+them either.
 
 Checks: against PERMUTOOLS (Crosse et al. 2024, `permuttest2`, max
 correction; 5 datasets, 19,999 permutations: family p equal within Monte

@@ -71,5 +71,6 @@ S.n_perm        = 50000;        % many families (6 bands x 2 measures x feature 
                                 % and correlation sets, and more in the PSD statistics): with 50,000
                                 % permutations a family is selected alone when a few permutations reach its
                                 % largest statistic (at 10,000: only when none does; docs/validation.md,
-                                % "Permutation resolution")
+                                % "Permutation resolution"). The start of the statistics still warns
+                                % (fewer than 9 such permutations): about 52,000 would leave that room
 end

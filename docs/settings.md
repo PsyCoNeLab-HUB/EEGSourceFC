@@ -1,8 +1,19 @@
 # Settings
 
-Every setting of EEGSourceFC is a field of `S`, listed with its default
-and its meaning in `pipeline_settings.m`; the main ones are in the README,
-section 5. The code and its messages point here for these topics:
+The settings of EEGSourceFC are fields of `S`. `pipeline_settings.m`
+lists them with their defaults and meaning, except a few optional ones:
+`S.toolbox_check` (`'warn'`, the default: a toolbox that differs from the
+validated version gives a warning; `'error'` stops; `'off'` reports
+nothing, the toolboxes' fingerprints still entering the cache keys),
+`S.filter_span` (2, read only with `S.filter_transition = 'window'`:
+`docs/methods.md`, "Filters") and `S.stop_on_error` (false). A field left
+out of `S` takes the fallback of `check_settings.m`, which for a few
+differs from the template: `id_regexp` `''` (the whole file name is the
+ID), `id_column` `'ID'`, `subs_info` `''` (no subject table) and
+`network_table` `''` (no network features); start from
+`pipeline_settings.m` to get the template's values. The main settings are
+in the README, section 5. The code and its messages point here for these
+topics:
 
 - **Caps** (a cap given as a file, its leadfield, the reference site):
   README, section 4, step 1 (the rows Channels and Caps).

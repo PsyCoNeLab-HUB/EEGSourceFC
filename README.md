@@ -30,8 +30,9 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
   interpolated; the pipeline does not clean data), in any format
   FieldTrip reads: EEGLAB `.set`, EDF, BDF, BrainVision, FIF, ...
   Continuous recordings, with rejected stretches marked by boundary
-  events, are best. Epoched files work only with epochs of at least 8 s
-  (each epoch is filtered separately).
+  events, are best. Epoched files work only with epochs of at least 8 s,
+  9.6 s for delta and theta (each epoch is filtered separately; a band in
+  which a recording keeps no piece is left out for that recording).
 - **Channel positions: usually nothing to provide.** Standard 10-20,
   10-10 and 10-05 labels (also T3–T6, `EEG Fp1-REF`, any case) are placed
   at their template positions. Only a cap with other labels (e.g. EGI's
@@ -46,9 +47,9 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
 - MATLAB R2024b or later with the Signal Processing and the Statistics and
   Machine Learning toolboxes; Parallel Computing is optional (recordings
   then run in parallel, with the same results). Tested on macOS (Apple
-  silicon) with R2024b and R2026a, and by the GitHub workflow
-  (`.github/workflows/tests.yml`) on Linux, Windows and macOS with R2024b
-  and the latest release.
+  silicon) with R2026a, and by the GitHub workflow
+  (`.github/workflows/tests.yml`) on Linux, Windows and macOS with R2024b,
+  the oldest release supported, and the latest.
 - The Optimization Toolbox is optional: with it, specparam (the PSD
   analysis and the spectral profile of the statistics) fits its peaks with
   `fmincon`, without it with `fminsearch`; the fits differ, and the
@@ -135,7 +136,7 @@ are fine, e.g. a BIDS `sub-*/eeg/`). What is accepted:
 
 | | |
 |---|---|
-| Files | EEGLAB, EDF, BDF, BrainVision, FIF (all tested), EGI `.mff` folders; continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece shorter than 6 s (7.6 s in delta and theta) after removing its edges is dropped |
+| Files | EEGLAB, EDF, BDF, BrainVision, FIF (all tested), EGI `.mff` folders; continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`) |
 | Channels | matched by label (case, `EEG ` prefixes, `-REF` suffixes and T3/T4/T5/T6 = T7/T8/P7/P8 handled); EOG, ECG and other channels left out; recordings may miss different channels; flat channels left out; 16 at least (fewer than 32: a warning). On a cap with other names (an ANT equidistant or EGI cap) the channel sets given by 10-20 names (posterior for the IAF, frontal, frontopolar, temporal) take the electrodes nearest to their positions (`cap_channels.m`) |
 | Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) |
 | Head model | the ICBM152 template (default), another template (Colin27, ...) or one head per subject from T1 MRIs (CAT12): folders made by `tools/make_anatomy.m` with Brainstorm's processes, `S.anatomy` (`docs/anatomy.md`) |
@@ -521,11 +522,15 @@ After installing, run the tests from this folder to check your setup
 results = runtests('tests');  table(results)
 ```
 
-Three tests are skipped by design (they test the windows and the states,
-which this pipeline does not have), and a test whose reference (PALM,
-PERMUTOOLS, ROInets, the Brain Connectivity Toolbox, statsmodels,
-wildboottest) is not installed is skipped, not failed; `docs/validation.md`
-says where to put them.
+Some tests are skipped, not failed: by design those of the windows and
+the states, which this pipeline does not have; a test whose reference
+(PALM, PERMUTOOLS, ROInets, the Brain Connectivity Toolbox, statsmodels,
+wildboottest) is not installed (`docs/validation.md` says where to put
+them); and a few by condition: the leadfield check of the Python route
+when OpenMEEG's programs are installed (FieldTrip's route is then used),
+the head check without Brainstorm's ICBM152 head, and one LCMV check when
+FieldTrip's own limit would keep the same components. The skips are
+listed in the results' `Incomplete` column with the reason.
 
 The methods are checked against reference toolboxes (Brainstorm,
 FieldTrip, PALM, ROInets, PERMUTOOLS, statsmodels, wildboottest) and on

@@ -410,7 +410,9 @@ a warning (`check_settings:not_used`).
   and `.mat`, `enrichment_<matrix>.csv`, `edges_<comparison>_<matrix>.csv`
   (`<matrix>`: `window_mean` or `full`; every
   edge's group means, difference and G), figures of the edge statistics
-  and of the components with `p_both` < alpha.
+  and of the components with `p_both` < alpha (connectogram and brain
+  view; the legend gives each network's colour and full name, the edges'
+  signs and the key of the region labels).
 - `PSD/<run_name>/` (the PSD analysis; the spectra kept in `PSD/spectra/`):
   `recordings.csv`, `values_<level>_<measure>.csv`, `psd_values.mat`,
   `Statistical analysis/` (`summary.csv`, `families.csv`, `clusters.csv`,

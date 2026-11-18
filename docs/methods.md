@@ -323,7 +323,11 @@ For every band, inverse method and measure of `S.static_measures`
   where the edge differences concentrate (network enrichment against
   random and spin-rotated network labels, `S.enrichment`); every edge's
   group means, difference, G and z; figures of the edge statistics and of
-  each component with `p_both` < alpha (connectogram and brain view). The
+  each component with `p_both` < alpha (connectogram and brain view, one
+  colour per network; the legend gives each network's full name, the
+  edges' signs and the key of the region labels; each half of the circle
+  is one hemisphere, its regions grouped by their own network, so
+  mirrored positions need not hold the same region). The
   NBS p of a component is corrected over the edges by its permutation
   test (largest component), not over measures and bands; `q_run`
   (Benjamini–Hochberg over the components of every NBS of the run, in

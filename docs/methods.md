@@ -403,3 +403,17 @@ the sources' powers instead. Maps of every source's band power (group
 means, each comparison's g and each correlation's r) are descriptive, not
 tested (`S.psd.vertex_maps`). Checked against FieldTrip's eLORETA source
 power and Brainstorm's PSD of the source maps (`tests/test_psd.m`).
+
+A region's signal also holds activity that the inverse spreads from the
+rest of the cortex (leakage). With a linear scout function (`'mean'`,
+`'pca'`) the step computes the resolution matrix of the region signals,
+R = (regions' operators) × (leadfield along the normals), whose row r is
+region r's cross-talk function (Liu et al. 2002; Hauk et al. 2011, 2022;
+for atlas regions, Farahibozorg et al. 2018), and reports per region in
+`region_point_spread.csv` (descriptive): the share of its signal that
+comes from its own sources when every source is active independently,
+the rank of its own signal for one source at its centre and for the whole
+region active in phase, and what is left of that whole-region activity
+after cancellation between its sources (`docs/psd.md`, step 5). The
+cortex normals are normalised before the leadfield is projected on them,
+as in stage 1.

@@ -90,7 +90,8 @@ S.orientation   = 'normal';     % sources along the cortical normal (one signed 
                                 % orientations per source and one principal component per region (S.scout_function = 'pca')
 S.scout_function = 'mean';      % each region's signal from its sources (Brainstorm's scout functions):
                                 % 'mean' (sign-flipped mean), 'pca' (first principal component);
-                                % also 'max', 'power', 'rms' (not linear; power and RMS have no phase)
+                                % also 'max', 'power', 'rms' (not linear; power and RMS have no phase).
+                                % Each holds leakage from other regions: the PSD step's region_point_spread.csv
 S.eloreta_lambda = 0.05;        % FieldTrip default; relative (5% of the mean eigenvalue it inverts)
 S.lcmv_lambda   = '5%';
 S.lcmv_kappa    = [];           % LCMV: [] = FieldTrip's rule (the regularised covariance inverted whole);

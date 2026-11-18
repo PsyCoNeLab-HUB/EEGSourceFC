@@ -271,8 +271,10 @@ per recording, with:
    six views, and as 3-D `.fig` files to turn with the mouse in MATLAB.
 4. `region_power_check.csv`: how much of its sources' power each region's
    signal keeps (the sign-flipped mean of the sources cancels sources of
-   opposite phase); the maps of every source's power (`vertex_*.png`) are
-   descriptive, not tested.
+   opposite phase); `region_point_spread.csv`: how much of each region's
+   signal comes from its own sources (leakage from the rest of the
+   cortex, cancellation inside the region); the maps of every source's
+   power (`vertex_*.png`) are descriptive, not tested.
 
 The spectra are kept, so a change of band or test recomputes nothing.
 Details: `docs/psd.md`.
@@ -413,9 +415,10 @@ a warning (`check_settings:not_used`).
   `recordings.csv`, `values_<level>_<measure>.csv`, `psd_values.mat`,
   `Statistical analysis/` (`summary.csv`, `families.csv`, `clusters.csv`,
   the families' tables), `region_power_check.csv`,
-  `vertex_values_<inverse>.mat`, `figures/` (spectra, box plots, scalp and
-  cortex maps, clusters, the region check, the maps of every source's
-  power), `psd_log.txt` (`docs/psd.md`).
+  `region_point_spread.csv`, `vertex_values_<inverse>.mat`, `figures/`
+  (spectra, box plots, scalp and cortex maps, clusters, the region check,
+  the regions' point spread, the maps of every source's power),
+  `psd_log.txt` (`docs/psd.md`).
 - `provenance_*.mat`: settings, toolbox versions and summary of each step.
 
 Outputs made with other settings are never replaced silently: stage 1, the
@@ -453,7 +456,12 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   result as "around these regions". Cleaning lowers the number of
   independent signals further: in ICA-cleaned recordings the 68 regions
   can be mixtures of far fewer signals than there are channels
-  (`stage1_summary.csv`, `data_rank`).
+  (`stage1_summary.csv`, `data_rank`). The same holds for a region's
+  power: the PSD step reports, per region, how much of its signal comes
+  from its own sources and whether a source at its centre shows most in
+  it (`region_point_spread.csv`, `docs/psd.md`); a large folded region
+  active as a whole can almost cancel in its own signal. A second inverse
+  (`S.inv`) helps to check a regional result.
 - **Same length for everyone**: every estimate depends on the amount of
   data; `S.core_duration` sets the stretch analysed, but bad segments and
   the trimmed edges of pieces still make the seconds differ (the

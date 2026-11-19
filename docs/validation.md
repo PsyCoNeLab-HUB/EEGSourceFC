@@ -31,7 +31,8 @@ model.
   channels, seven measures through stage 1 (the stored matrices equal
   `static_connectivity` of the stored region time series), and the five
   scout functions (mean, PCA, max, power, RMS) against their definitions
-  and through stage 1.
+  and through stage 1; a cortex whose normals have random lengths gives
+  the same regions as with unit normals.
 - `test_static_statistics`: the features against their definitions, the
   graph metrics against the Brain Connectivity Toolbox (when installed),
   the reliability (computed only with both halves in at least half of the
@@ -64,7 +65,7 @@ model.
   signals' point spread (`psd_point_spread`: values worked out by hand; on
   the template head, with eLORETA, LCMV and free orientation, the rank of
   each region's own signal for a source at its centre, simulated through
-  the region signals' code; a head whose normals are not of unit length
+  the region signals' code; a head whose normals have random lengths
   gives the same region signals, with a warning), the
   settings' checks, and the whole step on 8 + 8 simulated recordings with
   a planted occipital alpha increase that a score follows. The channels'

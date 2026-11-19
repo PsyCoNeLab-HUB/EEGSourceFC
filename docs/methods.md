@@ -34,7 +34,7 @@ What each step computes, in more detail than the README.
    recording, the same in every band. Each region's time series comes from its sources by
    Brainstorm's scout function `S.scout_function`: `'mean'` (the default:
    the mean, each source's sign flipped to the region's dominant
-   orientation) or `'pca'` (the first principal component of the
+   orientation, from the normals taken as directions) or `'pca'` (the first principal component of the
    region's sources, from their covariance over the whole analysed
    recording); `'mean'` and `'pca'` are linear and folded into the
    inverse operator. Also `'max'` (the source of largest absolute value

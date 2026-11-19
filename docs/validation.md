@@ -62,8 +62,10 @@ model.
   against FieldTrip's own `clusterstat`, the neighbours of channels and
   regions, the region signals against stage 1's saved scouts, the region
   signals' point spread (`psd_point_spread`: values worked out by hand; on
-  the template head, the rank of each region's own signal for a source at
-  its centre, simulated through the region signals' code), the
+  the template head, with eLORETA, LCMV and free orientation, the rank of
+  each region's own signal for a source at its centre, simulated through
+  the region signals' code; a head whose normals are not of unit length
+  gives the same region signals, with a warning), the
   settings' checks, and the whole step on 8 + 8 simulated recordings with
   a planted occipital alpha increase that a score follows. The channels'
   cross-spectra (their diagonal is `pwelch`'s, to 1e-12) give the power

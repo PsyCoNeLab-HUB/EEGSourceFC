@@ -418,6 +418,7 @@ for atlas regions, Farahibozorg et al. 2018), and reports per region in
 comes from its own sources when every source is active independently,
 the rank of its own signal for one source at its centre and for the whole
 region active in phase, and what is left of that whole-region activity
-after cancellation between its sources (`docs/psd.md`, step 5). The
-cortex normals are normalised before the leadfield is projected on them,
-as in stage 1.
+after cancellation between its sources (`docs/psd.md`, step 5). Only
+sources along the normals are counted (with free orientation the region
+signals also pass activity across them). The cortex normals are
+normalised before the leadfield is projected on them, as in stage 1.

@@ -365,7 +365,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows fit in every piece; 4 is enough with `'full'` only) |
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table; `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns), covariates (text columns become indicators; numeric codes too when listed as categorical) |
-| `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates |
+| `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed |
 | `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'permutation'` | or `'spearman'` (ranks: for skewed scores); or `'wild_bootstrap'` (with fewer than about 100 recordings, or a spread that changes with the score) |
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
@@ -390,7 +390,9 @@ a warning (`check_settings:not_used`).
   `static_cmats` (the window mean of each measure), `static_halves_window`
   (its odd and even blocks, of `static_halves_block` s per measure) and the windows of each measure in `info`
   (sizes and positions; the windowed matrices themselves are not saved). `Connectivity/stage1_summary.csv`; `iaf.csv` with
-  individual bands.
+  individual bands; `stage1_group_counts.csv` when recordings failed or
+  have no alpha peak with bands anchored on it (per group: recordings,
+  left out, share, Fisher's p).
 - `Statistics/<run_name>/Statistical analysis/`: `summary.csv` (with
   the fingerprints of the statistics' code and of the subject table, also
   in the log and `provenance_stage3.mat`),
@@ -427,8 +429,11 @@ Outputs made with other settings are never replaced silently: stage 1, the
 PSD analysis and the statistics compare the settings stored with the
 outputs in their folder and stop, naming those that differ (another
 `S.results` for other matrices, `S.analysis_name` for a variant of the
-statistics, or `S.replace_outputs = true`). A run again with the same
-settings replaces its own outputs.
+statistics, or `S.replace_outputs = true`). The PSD analysis and the
+statistics store their settings when they start, so the outputs of a run
+that stopped early are guarded too (one that stopped before writing any
+result is simply run again). A run again with the same settings
+replaces its own outputs.
 
 ## 7. Limits
 
@@ -504,7 +509,10 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   - Recordings left out (a failed recording, no alpha peak with
     `S.iaf.no_peak = 'exclude'`, an alpha peak missing in the PSD) are
     counted per group in the log, with a warning when the groups lose
-    different shares (Fisher's exact test, p < 0.05).
+    different shares (Fisher's exact test, p < 0.05). Stage 1's counts are
+    also in `stage1_group_counts.csv`, and stage 1's and the PSD's in their
+    provenance files. The run goes on: it does not stop when groups lose
+    different shares.
   - The global family's Strength, ClustCoeff and CPL are close to copies
     of each other (highly correlated across recordings): the family is
     nearly one feature.

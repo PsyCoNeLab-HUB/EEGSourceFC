@@ -181,6 +181,9 @@ S.analysis_name = '';           % a variant of the statistics on the same matric
 S.replace_outputs = false;      % outputs made with other settings in the same folders stop the run, with the
                                 % settings that differ (one S.results per configuration of the matrices);
                                 % true = replace them
+S.stop_on_error = false;        % false: a recording that fails is named in stage1_summary.csv (and counted
+                                % per group) and the others go on; a step of stages 2 and 3 that fails is
+                                % named in failures.csv; true = stop at the first error
 S.static_measures = {};         % measures analysed; {} = every measure of S.conn
 S.static_families = {'global', 'networks', 'regions', 'power'};   % feature families tested:
 %   'global'   Strength (mean node strength), ClustCoeff (mean weighted clustering coefficient),

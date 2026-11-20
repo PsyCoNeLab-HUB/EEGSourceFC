@@ -10,7 +10,7 @@ scores) on the edges and on the networks' graph metrics.
 
 | Stage | What it does | Main function |
 |---|---|---|
-| 1. Source connectivity | Each recording goes through eLORETA (or LCMV, wMNE) on the ICBM152 template head, giving 68 Desikan-Killiany regions (or another atlas). Each continuous piece is band-passed in six bands (delta 1–4, theta 4–7, alpha 7–13, beta1 13–20, beta2 20–30, gamma 30–45 Hz; or bands anchored on each recording's individual alpha frequency). wPLI and orthogonalised AEC of every pair of regions (also PLV, PLI, ciPLV, AEC, and the debiased wPLI, computed by FieldTrip with epochs of 6 cycles as trials) and the band power of every region are computed as the mean of windows (the default), over the whole recording, or both (`S.static_matrices`). | `run_all` |
+| 1. Source connectivity | Each recording goes through eLORETA (or LCMV, wMNE) on the ICBM152 template head, giving 68 Desikan-Killiany regions (or another atlas). Each continuous piece is band-passed in six bands (delta 1–4, theta 4–7, alpha 7–13, beta1 13–20, beta2 20–30, gamma 30–45 Hz; or bands anchored on each recording's individual alpha frequency). wPLI and orthogonalised AEC of every pair of regions (also PLV, PLI, ciPLV, AEC, and the debiased wPLI, computed by FieldTrip with epochs of 6 cycles as trials) and the band power of every region are computed over the whole recording (the default), as the mean of windows, or both (`S.static_matrices`). | `run_all` |
 | 2. Power spectra | Welch spectra (4 s) of every channel and region give absolute, relative and periodic (above the 1/f fit) power in eight bands, the 1/f exponent and offset, and the alpha peak frequency. These are compared between groups and correlated per channel and region, with cluster tests, and drawn as scalp and cortex maps. The power of every source point is also computed (from the channels' cross-spectra), to check how much of its sources' power each region's signal keeps and to draw descriptive maps of every source. | `run_psd_analysis` |
 | 3. Statistics | The network-based statistic (NBS) on the edges of every comparison, and where the edge differences concentrate (networks against random and spin-rotated labels). Group comparisons (permutation ANCOVA) and correlations of the graph metrics (strength, clustering coefficient, characteristic path length), network blocks, regions and band power. Each family is tested by its largest statistic; the families are adjusted over the whole run, bands included. | `run_statistics` |
 
@@ -116,9 +116,8 @@ results = runtests('tests');  table(results)   % the tests: 10–25 minutes, no 
 `run_static_demo` simulates recordings in which the default mode network
 (DMN) regions share a lagged alpha rhythm, more strongly in one group,
 with a score correlated with that coupling; runs both steps on the files
-over the whole recording (`S.static_matrices = {'full'}`: the mean of
-0.6 s alpha windows, the default, does not find this weak and stable
-coupling, `docs/methods.md`, "Whole recording or windows"); and writes
+over the whole recording (`S.static_matrices = {'full'}`, the default: the
+mean of 0.6 s alpha windows does not find this weak and stable coupling, `docs/methods.md`, "Whole recording or windows"); and writes
 what was recovered to
 `simulated/static_demo/results/recovery_report.md`. In one run
 (4.7 minutes): the measured within-DMN wPLI followed each recording's
@@ -136,9 +135,9 @@ are fine, e.g. a BIDS `sub-*/eeg/`). What is accepted:
 
 | | |
 |---|---|
-| Files | EEGLAB, EDF, BDF, BrainVision, FIF (all tested), EGI `.mff` folders; continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`) |
+| Files | EEGLAB, EDF, BDF, BrainVision (tested), FIF (read in the usability run of `docs/validation.md`, not in the tests), EGI `.mff` folders (not tested); continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`). EDF+D and BDF+D files (gaps between their data records) stop the run: export them as continuous data with each gap marked by a boundary event |
 | Channels | matched by label (case, `EEG ` prefixes, `-REF` suffixes and T3/T4/T5/T6 = T7/T8/P7/P8 handled); EOG, ECG and other channels left out; recordings may miss different channels; flat channels left out; 16 at least (fewer than 32: a warning). On a cap with other names (an ANT equidistant or EGI cap) the channel sets given by 10-20 names (posterior for the IAF, frontal, frontopolar, temporal) take the electrodes nearest to their positions (`cap_channels.m`) |
-| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) |
+| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content. A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there: give its own channel file |
 | Head model | the ICBM152 template (default), another template (Colin27, ...) or one head per subject from T1 MRIs (CAT12): folders made by `tools/make_anatomy.m` with Brainstorm's processes, `S.anatomy` (`docs/anatomy.md`). The cortex normals are taken as directions: normals not of unit length are normalised, with a warning, for the inverse and for the regions' sign flip |
 | Atlases | `'Desikan_Killiany_68'` (default), a Brainstorm scout file on the ICBM152 `tess_cortex_pial_low` surface, or an atlas of the cortex by name (`'Destrieux'`, `'DKT'`, `'Schaefer_100_17net'`, ...: 22 on the ICBM152). The network features need a region table like `3- Analysis/DK68_networks.csv` (`S.network_table`); without one they are skipped |
 | Rates, lengths | any; `S.core_start` and `S.core_duration` set the stretch of each file analysed; bad segments, flat or missing stretches and the trimmed edges of pieces are then removed from it, so the seconds analysed still differ between recordings (`analysed_s` in `stage1_summary.csv`): compare them between groups |
@@ -266,7 +265,12 @@ per recording, with:
    specparam fit, where it depends on that start: repeat a periodic result
    of such a band with a later fit start (a warning, `docs/psd.md`,
    "Reading the measures").
-2. `Statistical analysis/summary.csv` and `clusters.csv`.
+2. `Statistical analysis/summary.csv` and `clusters.csv`. Absolute
+   regional power and the 1/f offset share one scale only when every
+   recording has the same inverse operator (one head, the same channels,
+   eLORETA or wMNE): otherwise a warning (`psd:absolute_scale`), and
+   relative and periodic power, the exponent and the alpha frequency are
+   the measures to read.
 3. `figures/`: scalp maps of the channels; cortex maps of the regions in
    six views, and as 3-D `.fig` files to turn with the mouse in MATLAB.
 4. `region_power_check.csv`: how much of its sources' power each region's
@@ -307,10 +311,10 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    selected / families may be selected or not with another seed: more
    permutations settle it).
 3. The tables in `Statistical analysis/<inverse>_<band>_<measure>/`:
-   `static_GT_window_mean_group_comparison.csv` (strength, clustering,
-   path length), `static_networks_window_mean_*`,
-   `static_regions_window_mean_*`, `static_power_*` (with
-   `S.static_matrices = {'full'}`: `full` instead of `window_mean`). A family is one band, measure and feature family with
+   `static_GT_full_group_comparison.csv` (strength, clustering,
+   path length), `static_networks_full_*`,
+   `static_regions_full_*`, `static_power_*` (with
+   `S.static_matrices = {'window_mean'}`: `window_mean` instead of `full`). A family is one band, measure and feature family with
    one comparison or correlation set. In each table:
    - `p_maxT_family` is the test's family-wise p over its family (its
      statistic against the family's largest in each permutation);
@@ -330,13 +334,13 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    statistics warn, `run_statistics:leverage`, and `S.correlation_test =
    'wild_bootstrap'` or `S.correlation_type = 'spearman'` are then safer);
    `r` is the (partial) correlation.
-4. In `NBS/<inverse>_<band>_<measure>/`: `NBS_window_mean.csv` (each
+4. In `NBS/<inverse>_<band>_<measure>/`: `NBS_full.csv` (each
    component, with `p_both`, the p to compare with alpha, since both
    directions are tested, and `q_run`, Benjamini–Hochberg over the
    components of every NBS of the run, also in `NBS/components.csv`;
-   exploratory), `enrichment_window_mean.csv`, the figures.
-5. `static_reliability_window_mean.csv` (`static_reliability.csv` for
-   `'full'`): features with a split-half `r_sb` below about
+   exploratory), `enrichment_full.csv`, the figures.
+5. `static_reliability.csv` (`static_reliability_window_mean.csv` for
+   the window mean): features with a split-half `r_sb` below about
    0.5 are measured too noisily for a group difference to be trusted.
    The window mean's halves are each measure's windows in blocks of at
    least 3 of its windows; a reliability needs both halves in at least
@@ -359,13 +363,13 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.individual_bands` | `false` | `true`: band edges anchored on each recording's individual alpha frequency (IAF ± 2 Hz for alpha; `S.bands_individual`, `S.iaf`), with the windows and filter of the band at IAF 10 Hz in every recording (`docs/individual_alpha_frequency.md`) |
 | `S.conn` | `wpli`, `aec_orth` | measures: `plv`, `wpli`, `pli`, `ciplv`, `dwpli`, `aec`, `aec_orth`, `aec_symorth`, `plv_symorth` |
 | `S.dwpli_epoch_cycles`, `S.dwpli_epoch_length` | 6 cycles, none | the epochs (trials) of the debiased wPLI (`dwpli`, computed by FieldTrip), in cycles of the band centre or in seconds; an estimate needs at least 10 epochs, so its windows are 60 cycles of the band centre every 30 cycles (10 epochs; `S.measure_windows.dwpli`; `docs/methods.md`) |
-| `S.static_matrices` | `{'window_mean'}` | how each measure is estimated: `'window_mean'`, in windows then averaged; `'full'`, over the whole recording; or both, each analysed on its own. Short windows bias phase measures upwards, the more so where the rhythm is stronger (`docs/methods.md`, "Whole recording or windows"): for wPLI, ciPLV, PLV and PLI `'full'` is recommended (or both); `run_statistics` warns once per run when their window mean is analysed, and band power from stage 2 can then be a covariate |
-| `S.window_cycles` or `S.window_length`, `S.window_overlap`; `S.aec_window`, `S.aec_step` | 6 cycles of the band centre (alpha 0.6 s), `[]`, 0.5; 6 s, 0.5 s | the windows of the window mean: phase measures in windows of a number of cycles of each band's centre or of a fixed length in seconds for every band, overlapping by the given fraction; AEC measures in windows of 6 s every 0.5 s (O'Neill et al. 2017) |
+| `S.static_matrices` | `{'full'}` | how each measure is estimated: `'full'`, over the whole recording (`{}` = the same); `'window_mean'`, in windows then averaged; or both, each analysed on its own. Short windows bias phase measures upwards, the more so where the rhythm is stronger, and their window mean follows band power more than coupling (`docs/methods.md`, "Whole recording or windows"); `run_statistics` warns once per run when the window mean of wPLI, ciPLV, PLV or PLI is analysed, and band power from stage 2 can then be a covariate |
+| `S.window_cycles` or `S.window_length`, `S.window_overlap`; `S.aec_window`, `S.aec_step` | 6 cycles of the band centre (alpha 0.6 s), `[]`, 0.5; 6 s, 0.5 s | the windows of the window mean (unused without it): phase measures in windows of a number of cycles of each band's centre or of a fixed length in seconds for every band, overlapping by the given fraction; AEC measures in windows of 6 s every 0.5 s (O'Neill et al. 2017) |
 | `S.measure_windows` | none | windows of one measure instead of the common ones, e.g. `struct('wpli', struct('window_length', 2), 'aec_orth', struct('aec_window', 10, 'aec_step', 1))` (phase measures: `window_cycles`, `window_length`, `window_overlap`; AEC: `aec_window`, `aec_step`). Several window settings for one measure: separate runs, each with its own `S.results` |
-| `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows fit in every piece; 4 is enough with `'full'` only) |
+| `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows of the window mean, when asked for, fit in every piece; 4 is enough with `'full'` only) |
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table; `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns), covariates (text columns become indicators; numeric codes too when listed as categorical) |
-| `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed |
+| `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed. Recordings pooled from several datasets or sites: give the dataset or site column to the correlations' covariates too, and pool only datasets with no participant in two of them |
 | `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'permutation'` | or `'spearman'` (ranks: for skewed scores); or `'wild_bootstrap'` (with fewer than about 100 recordings, or a spread that changes with the score) |
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
@@ -375,7 +379,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.psd` | run, sensor and source levels, 8 bands (delta 1–4 … beta2 20–30 Hz), relative to 1–30 Hz, five measures, 4 s Welch segments, specparam 2–40 Hz, cluster test; `region_spectra` `'signal'`; `vertex_maps` true | the PSD analysis (`docs/psd.md`); its statistics use `S.comparisons`, `S.covariates`, `S.correlations`, `S.alpha`, and `S.psd.n_perm` permutations (`[]`, the default: `S.n_perm`); a region's spectrum from its signal or from the mean of its sources' PSDs; maps of every source's power (descriptive) |
 
 Settings of the network states (and of the windows, when the window mean
-is not asked for) are not used here; one set to a non-default value gives
+is not asked for, as by default) are not used here; one set to a non-default value gives
 a warning (`check_settings:not_used`).
 
 ## 6. Outputs
@@ -386,7 +390,7 @@ a warning (`check_settings:not_used`).
   `static_full_cmats` (measures × regions × regions, in the order of
   `S.conn`), `static_halves` (odd and even blocks), `static_power`,
   `static_power_halves`, `info` (band, regions, channels, pieces, seconds,
-  filter, settings); with the window mean (the default) also
+  filter, settings); with the window mean (`'window_mean'`) also
   `static_cmats` (the window mean of each measure), `static_halves_window`
   (its odd and even blocks, of `static_halves_block` s per measure) and the windows of each measure in `info`
   (sizes and positions; the windowed matrices themselves are not saved). `Connectivity/stage1_summary.csv`; `iaf.csv` with
@@ -402,10 +406,10 @@ a warning (`check_settings:not_used`).
   `_correlations.csv` (also .xlsx: n, means and SDs, g, t or G, p, `p_maxT_family`
   and `family_p` over the family, `q_fdr` within it, `p_bb` after the
   adjustment over families, `significant`),
-  `features_window_mean.csv` (every feature of every recording),
-  `static_reliability_window_mean.csv`, figures (with `'full'`:
-  `features_full.csv`, `static_reliability.csv`, and the figures ending in
-  `full`). Power does not depend on the measure:
+  `features_full.csv` (every feature of every recording),
+  `static_reliability.csv`, figures ending in `full` (with the window
+  mean: `features_window_mean.csv`, `static_reliability_window_mean.csv`,
+  and the figures ending in `window_mean`). Power does not depend on the measure:
   it is tested once per band and inverse method, in the first measure's
   folder.
 - `Statistics/<run_name>/NBS/<inverse>_<band>_<measure>/`: `NBS_<matrix>.csv`
@@ -528,8 +532,11 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   write to the same `S.results` at once. The PSD analysis computes its
   sources from `S`: run it with the settings of stage 1.
 - **Designs**: two-group contrasts with linear covariates, and
-  correlations; no more than two groups at once, interactions or repeated
-  measures. Not for MEG or intracranial data.
+  correlations; no more than two groups at once (no omnibus F: each pair
+  of groups is its own comparison, its covariates estimated from those two
+  groups), multi-df contrasts, interactions (group × age), one-sided
+  tests, or paired and repeated measures; the permutations assume one
+  recording per participant. Not for MEG or intracranial data.
 
 ## 8. Tests and validation
 

@@ -77,7 +77,7 @@ What each step computes, in more detail than the README.
    The same is computed on the odd and on the even blocks of
    `S.reliability_block` seconds (`split_halves.m`) for the reliability,
    with band power of each region.
-5. **Window mean** (the default; `S.static_matrices` including
+5. **Window mean** (when asked for: `S.static_matrices` including
    `'window_mean'`): the same measures in windows, then averaged
    (`get_all_connectivity_mats.m`, the windowed functions of
    `+connectivity`): phase measures in windows of
@@ -99,10 +99,10 @@ What each step computes, in more detail than the README.
 ## Whole recording or windows
 
 `S.static_matrices` chooses how each measure is estimated:
-`'window_mean'` (the default, step 5), `'full'`
-(step 4) or both, each analysed and reported on its own
-(`features_window_mean.csv`, `features_full.csv`,
-`static_reliability_window_mean.csv`, `static_reliability.csv`). Several
+`'full'` (the default, step 4; `{}` is the same), `'window_mean'`
+(step 5) or both, each analysed and reported on its own
+(`features_full.csv`, `features_window_mean.csv`,
+`static_reliability.csv`, `static_reliability_window_mean.csv`). Several
 window settings for the same measure are separate runs, each with its own
 `S.results`.
 
@@ -157,12 +157,19 @@ window settings for the same measure are separate runs, each with its own
   the two give the same data.
 
 **Which matrix for phase measures.** For wPLI, ciPLV, PLV and PLI the
-whole recording (`'full'`) is recommended: `S.static_matrices =
-{'full'}`, or both. Their window mean follows band power more than
-coupling: in real recordings the window mean of wPLI can correlate only
-weakly with its whole-recording value across recordings, be several
-times larger, and be less reliable between split halves. The window mean
-stays the default; `run_statistics` warns once per
+whole recording (`'full'`) is the default and is recommended. Their
+window mean follows band power more than coupling: in real recordings
+the window mean of wPLI can correlate only weakly with its
+whole-recording value across recordings, be several times larger, and
+be less reliable between split halves. On real resting-state recordings
+of two studies, the window mean of alpha wPLI (median 0.55, against 0.49
+expected without coupling) followed log alpha power across recordings
+(Spearman ρ 0.67 and 0.71) more than the whole-recording wPLI did (0.48
+and 0.47), and a group difference in its window mean (g −0.32 in both)
+almost vanished in the whole-recording value (g −0.03 and −0.04), the
+groups also differing in alpha power. The window mean is kept as an
+option, `S.static_matrices = {'window_mean'}` or `{'full',
+'window_mean'}`; `run_statistics` warns once per
 run when it analyses the window mean of a phase measure
 (`run_statistics:window_mean`, kept in `analysis_log.txt`). With it,
 give band power (stage 2, `docs/psd.md`) as a covariate. AEC (6 s

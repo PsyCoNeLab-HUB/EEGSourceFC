@@ -9,8 +9,10 @@ nothing, the toolboxes' fingerprints still entering the cache keys),
 `docs/methods.md`, "Filters") and `S.stop_on_error` (false). A field left
 out of `S` takes the fallback of `check_settings.m`, which for a few
 differs from the template: `id_regexp` `''` (the whole file name is the
-ID), `id_column` `'ID'`, `subs_info` `''` (no subject table) and
-`network_table` `''` (no network features); start from
+ID), `id_column` `'ID'`, `subs_info` `''` (no subject table),
+`network_table` `''` (no network features), `covariates` `{}` (the
+template: `{'age'}`) and `comparisons` (none; the template: patient −
+control); start from
 `pipeline_settings.m` to get the template's values. The main settings are
 in the README, section 5. The code and its messages point here for these
 topics:

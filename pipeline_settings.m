@@ -17,9 +17,9 @@ function S = pipeline_settings()
 %   Each stage called without settings calls this function; a variable S of
 %   the workspace is never used. check_settings.m validates the values and
 %   fills defaults; a field it does not know (a misspelled name) stops the run.
-%   The connectivity of each recording is static (S.dynamic = false): the
-%   mean of each measure's windows (the default), or its connectivity over
-%   the whole recording (S.static_matrices).
+%   The connectivity of each recording is static (S.dynamic = false): each
+%   measure over the whole recording (the default), or the mean of its
+%   windows (S.static_matrices).
 
 S.root      = fileparts(mfilename('fullpath'));
 project     = fileparts(S.root);                       % folder holding Datasets/ and Toolboxes/
@@ -59,8 +59,8 @@ S.bad_events    = {'bad*'};     % events marking bad data, removed over their du
                                 % text): MNE's BAD_ annotations in EEGLAB/EDF+/BrainVision files, BrainVision
                                 % 'Bad Interval'; {} = none. FIF annotations are not read (get_eeg_data)
 S.min_segment   = 6;            % s: continuous pieces shorter than this (after trimming) are dropped; 6: the
-                                % AEC windows of the window mean (S.aec_window) fit in every piece kept (4 is
-                                % enough with S.static_matrices = {'full'})
+                                % AEC windows of the window mean (S.aec_window), when it is asked for, fit in
+                                % every piece kept (4 is enough for the whole recording alone)
 
 %% Montage, head model, atlas, inverse (stage 1)
 % Montage = electrode positions on the ICBM152 head with a leadfield in inputs/:
@@ -137,21 +137,22 @@ S.conn          = {'wpli', 'aec_orth'};   % measures, each estimated as S.static
 %   the others, do not read alone), 'pli', 'ciplv' (corrected imaginary PLV), 'dwpli' (debiased
 %   wPLI of Vinck et al. 2011, by FieldTrip, epochs as trials: below), 'aec_symorth', 'plv_symorth'
 %   (symmetric orthogonalisation; need fewer regions than channels - 1)
-S.static_matrices = {'window_mean'};   % how each measure is estimated (each one analysed on its own):
-%   'window_mean'  in the windows below, then averaged
+S.static_matrices = {'full'};   % how each measure is estimated (each one analysed on its own):
 %   'full'         over all the samples of the recording at once (static_connectivity.m), as
-%                  Brainstorm, FieldTrip and MNE estimate the connectivity of continuous data;
+%                  Brainstorm, FieldTrip and MNE estimate the connectivity of continuous data
+%                  ({} = the same)
+%   'window_mean'  in the windows below, then averaged
 %   both: {'full', 'window_mean'}.
 %   Short windows bias phase measures upwards (wPLI of 0.6 s windows of independent noise: about
 %   0.5), the more so where the rhythm is stronger: docs/methods.md, "Whole recording or windows".
-%   For phase measures (wPLI, ciPLV, PLV, PLI) 'full' is recommended: their window mean follows
-%   band power more than coupling. run_statistics warns once per run; with the window mean, add
-%   band power (stage 2) as a covariate
-S.window_cycles  = 6;           % windows of the phase measures (window mean): 6 cycles of the band
+%   The window mean of phase measures (wPLI, ciPLV, PLV, PLI) follows band power more than
+%   coupling: run_statistics warns once per run when it is analysed; with it, add band power
+%   (stage 2) as a covariate
+S.window_cycles  = 6;           % windows of the phase measures (window mean only): 6 cycles of the band
                                 % centre (alpha 7-13 Hz: 0.6 s) ...
 S.window_length  = [];          % ... or a fixed length in s for every band (e.g. 2) instead of cycles
 S.window_overlap = 0.5;         % overlap of the phase windows (0.5 = 50%)
-S.aec_window     = 6;           % s: windows of the AEC measures (window mean; O'Neill et al. 2017) ...
+S.aec_window     = 6;           % s: windows of the AEC measures (window mean only; O'Neill et al. 2017) ...
 S.aec_step       = 0.5;         % s: ... starting every 0.5 s
 S.measure_windows = struct();   % windows of one measure instead of the common ones above, e.g.
                                 % struct('wpli', struct('window_length', 2), 'aec_orth', struct('aec_window', 10, 'aec_step', 1));

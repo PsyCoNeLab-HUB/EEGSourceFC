@@ -45,8 +45,7 @@ model.
   and the NBS q over a run, by hand; the families counted before the
   tests; the spin permutations (against the brute-force matching); the
   coding and choice of covariates; the NBS component size `'intensity'`;
-  and the default configuration (window mean, four feature families) end
-  to end.
+  and the window-mean configuration (four feature families) end to end.
 - `test_static_integration`: both steps and the PSD analysis on a BIDS
   dataset (three file formats, `participants.tsv`), run by
   `run_full_pipeline` (the order of the stages, numbered 1–3, its `'from'`
@@ -130,6 +129,7 @@ skipped, reported as incomplete, not failed):
 | `test_reference_connectivity` | Brainstorm's whole tree, able to start headless (with the `brainstorm.jar` that `tools/fetch_toolboxes.sh` fetches; its anatomy templates are not needed); FieldTrip; ROInets, the copy in var-EEG-FC (github.com/sahar-allouch/var-EEG-FC), unpacked as `Toolboxes/GitHub resources/var-EEG-FC-main/var-EEG-FC-main/+ROInets` |
 | `test_reference_statistics` | PERMUTOOLS (github.com/mickcrosse/PERMUTOOLS) and PALM (github.com/andersonwinkler/PALM, commit 7c00e18), as `Toolboxes/GitHub resources/PERMUTOOLS-master` and `PALM-master` or on the path; statsmodels and wildboottest 0.3.2, in the Python virtual environment `Toolboxes/python-references` (`python3 -m venv python-references`, then `python-references/bin/pip install wildboottest==0.3.2 statsmodels`) or in `python3` (stored statsmodels 0.14.5 values are compared without Python) |
 | `test_static_statistics` | the Brain Connectivity Toolbox (`Toolboxes/BCT`), for the comparison of the graph metrics only |
+| `test_static_decisions` | the Bioinformatics Toolbox (`mafdr`), for the comparison of `fdr_bh` only |
 | `test_anatomy` | Brainstorm's whole tree with its ICBM152 template (`brainstorm3/defaults/anatomy/ICBM152`: in Brainstorm's zip, not in its git repository, which `tools/fetch_toolboxes.sh` fetches; copy that folder from the zip of the same version; `tools/make_anatomy.m` needs it too), for `make_anatomy` |
 | `test_psd` | FieldTrip and Brainstorm as fetched by `tools/fetch_toolboxes.sh` (`clusterstat`, `ft_inverse_eloreta`, Brainstorm's PSD functions) |
 
@@ -390,6 +390,64 @@ of 400 runs (`tools/validation/family_maxT_checks.m`). Benjamini–Bogomolov
 controls the error averaged over the selected families, under
 independence of the families; the families of a run share recordings and
 measures, so report F and R (`families.csv`).
+
+### Where the methods come from
+
+The PSD analysis and the family test are taken from published toolboxes,
+called where they fit and adapted where they do not, and checked against
+them:
+
+| Step | Source | Here | Check |
+|---|---|---|---|
+| Welch spectra | MATLAB `pwelch` (Signal Processing Toolbox) | called on each continuous piece (`psd_welch.m`) | one piece gives `pwelch` itself (`test_psd`) |
+| specparam (1/f fit, peaks) | Brainstorm's `process_fooof` (FieldTrip's `external/brainstorm`), as `ft_freqanalysis` uses it | called (`psd_specparam.m`) | synthetic spectra (`test_psd`) |
+| Channel neighbours | FieldTrip `ft_prepare_neighbours` (triangulation) | called (`psd_adjacency.m`) | |
+| Region neighbours | Brainstorm's vertex adjacency of the cortex (`VertConn`, `tess_vertconn`) | read (`psd_adjacency.m`) | the same pairs as the cortex triangles (`test_psd`) |
+| Cluster test | FieldTrip `clusterstat` (commit 0beabe6) as `ft_statistics_montecarlo` calls it: `maxsum`, parametric threshold per column, `correcttail = 'prob'` (Maris & Oostenveld 2007) | adapted to take every permutation at once (`cluster_perm_test.m`); FieldTrip's own loop is 3.5 times slower | the same clusters, masses and p as FieldTrip's `clusterstat` on 3 maps × 3,000 permutations (`test_psd`); null below |
+| Family max-statistic | PERMUTOOLS `permuttest2` max correction (Crosse et al. 2024; lines 208–221), FieldTrip `correctm = 'max'` (Westfall & Young 1993) | adapted to tests of different N, covariates and missing values on shared permutations (`permu_ttest_permu_corr_BNS.m`) | against `permuttest2` (above) |
+| t to z before the maximum | PALM `palm_gtoz` (Winkler et al. 2014), as for maxima over contrasts (Alberton et al. 2020) | its formula (`t_to_z.m`) | equal to `palm_gtoz` (`test_reference_statistics`) |
+| Group test statistic and its df, z per permutation | PALM's v statistic with variance groups (`fastv`, `-vg`, `-twotail`; Winkler et al. 2014) | adapted (`welch_G.m`, `perm_ancova_maxT.m`): the same statistic, df and z, on the pipeline's shared permutations | against PALM itself (below) |
+| Benjamini–Hochberg | Benjamini & Hochberg 1995; MATLAB `mafdr(p, 'BHFDR', true)` | `fdr_bh.m` | equal to `mafdr` (`test_static_decisions`) |
+| Selection over families | Benjamini & Bogomolov 2014 | `family_adjust.m` | by hand (`test_static_decisions`); null runs above |
+| Scalp maps | FieldTrip `ft_prepare_layout`, `ft_plot_topo` | called (`psd_figures.m`) | |
+
+The cluster test with FieldTrip's rules (cluster masses are sums of z),
+under the null (spatially correlated channels on 54 positions of the
+default cap, FieldTrip's neighbours, 25 + 25 recordings, 1,000
+permutations, 2,000 datasets): a cluster with p ≤ 0.05 in 4.2% of the
+datasets (83 of 2,000; 95% CI 3.3–5.1%), with at least one cluster formed
+in about 76% of them: calibrated, slightly conservative, as doubling p
+makes it (`tools/validation/cluster_test_null.m`).
+
+The other statistics are checked against verified implementations in
+`tests/test_reference_statistics.m` (Tests, above).
+
+Like PALM, `perm_ancova_maxT` turns the statistic of the data and of
+every permutation into z on its own degrees of freedom before counting,
+rather than counting the raw t or G. Under the null with
+unequal groups (10 against 25 recordings, the smaller group 3 times the
+SD, 5 columns, 2 with missing values, 2,000 datasets, 499 permutations):
+
+| | Family-wise error (p_maxT ≤ 0.05) | p_unc < 0.05, per column |
+|---|---|---|
+| raw t, no covariates | 0.114 (95% CI 0.100–0.128) | 0.054–0.069 |
+| z, no covariates (the pipeline) | 0.072 (0.061–0.084) | 0.042–0.050 |
+| raw G, age as covariate | 0.115 (0.101–0.129) | 0.059–0.071 |
+| z, age as covariate (the pipeline) | 0.070 (0.059–0.081) | 0.045–0.054 |
+
+Each column's p holds its level; the family-wise error of the
+max-statistic, on which `p_maxT`, `family_p` and the selection of
+families rest, does not quite (0.07). One permutation of the subjects
+is shared by every column, so the permuted columns keep the pooled
+covariance of the two groups, not the covariance the smaller, more
+variable group gives the real statistics: when the groups differ in
+both variance and the correlation of their columns, the max-statistic
+can be liberal, and more so in larger families (not simulated here).
+On the same data PALM and the pipeline agree: G and df equal, p_maxT of
+the strongest column 0.040 and 0.042 (20,000 permutations each). Scripts:
+`tools/validation/palm_comparison.m` (PALM's folder as its second
+argument) and `tools/validation/maxT_unequal_groups_null.m` (the rows of
+the pipeline; the raw rows are alternatives it does not use).
 
 ### Permutation resolution
 

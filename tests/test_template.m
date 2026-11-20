@@ -20,7 +20,7 @@ verifyEqual(tc, {S.bands.name}, {'delta', 'theta', 'alpha', 'beta1', 'beta2', 'g
 verifyEqual(tc, [S.bands.fmin; S.bands.fmax], [1 4 7 13 20 30; 4 7 13 20 30 45]);
 verifyEqual(tc, S.conn, {'wpli', 'aec_orth'});
 verifyEqual(tc, S.static_measures, {'wpli', 'aec_orth'});
-verifyEqual(tc, S.static_matrices, {'window_mean'});   % the default
+verifyEqual(tc, S.static_matrices, {'full'});          % the default: the whole recording
 verifyEqual(tc, S.min_segment, 6);                     % the AEC windows fit in every piece kept
 verifyEqual(tc, S.measure_windows, struct());
 verifyEqual(tc, S.static_families, {'global', 'networks', 'regions', 'power'});
@@ -36,8 +36,9 @@ verifyEqual(tc, sort(string({d([d.isdir]).name})), ["1- EEG source connectivity"
 end
 
 function test_individual_bands_switch(tc)
-% the six bands anchored on the individual alpha frequency: with IAF = 10 Hz
-% the fixed ones
+% the six bands anchored on the individual alpha frequency: at IAF = 10 Hz
+% their edges (theta 4-8, alpha 8-12, beta1 12-20 Hz), not those of the
+% fixed bands (4-7, 7-13, 13-20 Hz)
 S = pipeline_settings();
 S.individual_bands = true;
 S = check_settings(S);

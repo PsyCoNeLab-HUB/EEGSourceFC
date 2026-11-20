@@ -136,8 +136,9 @@ skipped, reported as incomplete, not failed):
 The suite runs on R2024b and the latest MATLAB release on Linux, Windows
 and macOS (`.github/workflows/tests.yml`: the toolboxes fetched with
 `tools/fetch_toolboxes.sh --static`, no Parallel Computing Toolbox, and on
-Windows the Visual C++ 2010 runtime that FieldTrip's MEX files need).
-Three tests are skipped by design, since they need the brain network
+Windows the Visual C++ 2010 runtime that FieldTrip's MEX files need); a
+second job runs `tests/python` (the checks of the leadfield tool, with
+OpenMEEG's Python package from PyPI, on Linux). Three tests are skipped by design, since they need the brain network
 states: the windowed stage 2 of `test_static_integration`, and the
 duration and adjusted Rand index checks of `test_reference_statistics`.
 Run one MATLAB release at a time on one machine: `test_static_integration`

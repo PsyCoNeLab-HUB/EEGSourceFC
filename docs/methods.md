@@ -277,7 +277,10 @@ For every band, inverse method and measure of `S.static_measures`
     a test compares them with BCT when it is installed). dwPLI, centred
     on 0 without coupling, has `Strength` only, from its signed weights
     (BCT's `strengths_und_sign`), since its positive part is biased
-    upwards by the noise;
+    upwards by the noise. The same holds for AEC's positive part when many
+    of its edges are negative (as for `aec_orth` with weak coupling): a
+    warning (`static_analysis:negative_edges`) when more than 5% of the
+    edges are negative in the median recording;
   - `networks`: mean connectivity inside each network and between each
     pair of networks of `S.network_table` (Yeo-7 for DK-68);
   - `regions`: node strength of every region (dwPLI: of its signed
@@ -417,9 +420,11 @@ interleaved blocks of one session: within-session consistency, an upper
 bound of test-retest reliability, with the groups pooled (a group
 difference raises r): `r_within_groups` is r with each group's mean
 removed from both halves. The halves share no samples but are not wholly
-independent: both are cut from signals band-passed over the whole piece,
-and `aec_orth`'s leakage correction is fitted on the whole recording, so
-the reliability is a little inflated, most in the low bands. A stable bias is reliable too ("Which matrix
+independent: both are cut from signals band-passed over the whole piece
+(and, for the window mean, the leakage correction of `aec_orth` and the
+symmetric orthogonalisation is fitted on the whole recording; the
+whole-recording halves fit it on each half), so the reliability is a
+little inflated, most in the low bands. A stable bias is reliable too ("Which matrix
 for phase measures"): reliability does not show that a feature measures
 coupling.
 

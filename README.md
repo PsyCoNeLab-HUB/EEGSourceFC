@@ -161,7 +161,9 @@ they enter as one linear covariate.
 **Step 3 — Settings.** `pipeline_settings.m` is the template: every field
 has a working default; the fields marked EDIT describe a study. Write a
 small function that starts from it and changes what differs, e.g.
-`settings_mystudy.m` in this folder:
+`settings_mystudy.m`, saved in a folder of your own on the MATLAB path
+(not this folder: every `.m` file at its top counts in the code
+fingerprint that the statistics record):
 
 ```matlab
 function S = settings_mystudy()
@@ -253,11 +255,18 @@ per recording, with:
   channel lowers it; the rounding of data saved as 32-bit floats is not
   counted; below
   `S.min_channels` a warning; `run_all` prints its range);
-- the head model (`anatomy`).
+- the head model (`anatomy`);
+- `eloreta_iterations`, `eloreta_reldef`: eLORETA's iterations and the
+  last relative change of its weights (about 3e-6 after FieldTrip's 21
+  iterations on the shipped caps; above 1e-4: not converged, with a
+  warning; check the leadfield or `S.eloreta_lambda`).
 
 *Stage 2 (power spectra).* In `results/PSD/<S.run_name>/`:
 1. `recordings.csv`: every recording should be `ok`, with a specparam fit
-   R² above about 0.9; the log names channels missing in some recordings
+   R² above about 0.9 (`fit_r2_low_<level>`: the share of its fits below
+   0.9, which are tested all the same); `used_share`, the share of the
+   analysed seconds inside the Welch segments (pieces shorter than
+   `S.psd.segment` are not used; a warning below half); the log names channels missing in some recordings
    (left out); `line_hz` and `line_ratio` name a narrow line (mains or
    equipment) in the mean sensor spectrum, flagged from a ratio of 2 with
    a warning (`docs/psd.md`, "Line noise"); `near_fit_start` names the
@@ -462,6 +471,12 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   subject's head from a T1 MRI, can be used (`S.anatomy`,
   `tools/make_anatomy.m`); the caps are then template positions carried to
   each head through the MNI normalization, not digitised positions.
+- **wMNE not compared with a reference**: eLORETA (the default) and LCMV
+  are FieldTrip's. The wMNE kernel (`+wmne/ComputeWMNE.m`) is var-EEG-FC's
+  port of an earlier Brainstorm minimum norm: the tests check that it is
+  consistent (each source's power from the channels' cross-spectra equals
+  that of its own signal), not that it equals Brainstorm's current minimum
+  norm (`bst_inverse_linear_2018`) or MNE-Python's.
 - **Source leakage**: a region's estimate mixes in its neighbours. wPLI,
   PLI, ciPLV and the orthogonalised measures ignore the zero-lag part, yet
   in simulation stronger coupling planted in the DMN also made the
@@ -525,8 +540,22 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
     nearly one feature.
   - The split-half reliability compares interleaved blocks of one session:
     an upper bound of test-retest reliability.
+- **Networks of the regions**: each DK-68 region takes the Yeo-7
+  network holding most of its vertices (`DK68_networks.csv`:
+  `rsn_yeo7_fraction`, every network's share in `frac_*`). Ten regions
+  hold less than half in theirs (both caudal anterior cingulates 0.44,
+  posterior cingulate 0.36 left and 0.32 right, supramarginal left 0.33,
+  inferior temporal 0.41 left and 0.498 right, inferior parietal right
+  0.43, pars opercularis left 0.47, superior temporal left 0.48), and 6 of
+  the 34 left-right pairs fall in different networks (banks of the STS,
+  caudal middle frontal, inferior temporal, medial orbitofrontal,
+  posterior cingulate, superior temporal). A network result carried by
+  these regions says less about that network: check the regions behind
+  it.
 - **Signed measures**: AEC and dwPLI can be negative. The graph features
-  use the positive part of each matrix. dwPLI's trials are consecutive
+  use the positive part of each AEC matrix (a warning when more than 5%
+  of the edges are negative in the median recording: that part grows
+  with the noise of the estimate), and dwPLI's signed weights. dwPLI's trials are consecutive
   epochs: with a very sharp spectral peak (under about 1 Hz wide) its
   debiasing leaves a positive bias, which a group with sharper peaks
   would show as coupling (`docs/methods.md`, step 4; longer epochs,
@@ -614,5 +643,9 @@ Please also cite:
 
 ## Licence
 
-GPL-3.0-or-later: the full text in `LICENSE`; `LICENSE.md` adds the
-notices of the third-party code and data included here.
+GPL-3.0-or-later for the project's own files; the files taken from
+Brainstorm are GPL-3.0, so the whole is distributed under GPL-3.0. The
+full text is in `LICENSE`; `LICENSE.md` adds the notices of the
+third-party code and data included here, among them the ICBM152
+template's copyright notice and the HCP data use terms of the HCP-MMP1
+atlas (stored in the cortex file, not used by default).

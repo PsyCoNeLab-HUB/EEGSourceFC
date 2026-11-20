@@ -166,7 +166,7 @@ of two studies, the window mean of alpha wPLI (median 0.55, against 0.49
 expected without coupling) followed log alpha power across recordings
 (Spearman ρ 0.67 and 0.71) more than the whole-recording wPLI did (0.48
 and 0.47), and a group difference in its window mean (g −0.32 in both)
-almost vanished in the whole-recording value (g −0.03 and −0.04), the
+shrank in the whole-recording value (g −0.13 and −0.03), the
 groups also differing in alpha power. The window mean is kept as an
 option, `S.static_matrices = {'window_mean'}` or `{'full',
 'window_mean'}`; `run_statistics` warns once per

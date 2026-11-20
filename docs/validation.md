@@ -282,8 +282,9 @@ deletes.
   ICBM152, as it should. Edge-level results therefore depend on the head
   model, and a study should report which one it used.
 - **Not tested here**: computing a leadfield for a new cap on Windows
-  and macOS (tested on Linux on GitHub: "Tests" above; the other tests
-  pass on Linux, Windows and macOS).
+  (tested on Linux on GitHub, "Tests" above, and on macOS with Apple
+  silicon: about 3 minutes; the other tests pass on Linux, Windows and
+  macOS).
 
 ## Statistics
 

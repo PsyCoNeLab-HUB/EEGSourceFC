@@ -222,9 +222,11 @@ S.correlations  = struct('name', {}, 'columns', {}, 'subjects', {}, 'covariates'
 S.correlation_type = 'pearson'; % 'pearson', or 'spearman' (feature, score and covariates ranked: for skewed
                                 % scores, where a few subjects would drive r); the slope over its HC3
                                 % standard error is tested either way (perm_partial_corr_maxT)
-S.correlation_test = 'permutation';   % its null: 'permutation', or 'wild_bootstrap' (Rademacher, null
-                                % imposed; S.n_perm draws): closer to alpha with fewer than about 100
-                                % subjects when the spread of a feature changes with the score
+S.correlation_test = 'wild_bootstrap';   % its null: 'wild_bootstrap' (restricted, Rademacher signs,
+                                % S.n_perm draws: near alpha from 20 subjects, also when the spread of a
+                                % feature changes with the score), or 'permutation' (exact when feature and
+                                % score are independent, but above alpha below about 100 subjects when the
+                                % spread changes with the score)
 % Extra covariate sets: each re-runs a set of correlations with more covariates.
 S.covariate_sets = struct('name', {}, 'correlations', {}, 'covariates', {}, 'columns', {});
 S.nbs           = struct('thresh', 3.1, 'perms', 5000, 'size', 'extent');   % network-based statistic

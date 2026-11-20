@@ -298,6 +298,8 @@ For every band, inverse method and measure of `S.static_measures`
   tested, whose rows would be NaN (comparisons) or absent (correlations).
   Warnings also name a score with a recording of high leverage (Pearson
   with permutations: leverage above 3 p / n, `run_statistics:leverage`),
+  a correlation set too small for the wild bootstrap's draws (2^(n − 1)
+  distinct draws fewer than `S.n_perm`, `run_statistics:wild_bootstrap_draws`),
   and the recordings left out of a band anchored on the IAF, per group of
   every comparison (`run_statistics:bands_skipped`). The subject table is
   checked against the recordings when the statistics and the PSD
@@ -319,14 +321,16 @@ For every band, inverse method and measure of `S.static_measures`
   Correlations: partial correlations (`S.correlation_type`: Pearson, or
   Spearman on ranks), in the subjects and with the covariates of each
   correlation set, tested by the slope of the feature on the score over
-  its HC3 standard error (`t_hc3`), with permutations of the score
-  residualised on the covariates (Smith's method, Winkler et al. 2014)
-  or (`S.correlation_test =
-  'wild_bootstrap'`) a restricted wild bootstrap: more robust than r to a
-  spread of the feature that changes with the score, but with fewer than
-  about 100 recordings and a few extreme scores the permutation test can
-  still reject too often; the wild bootstrap or Spearman are then safer
-  (`docs/validation.md`, "Correlations: the studentised slope"). Max-statistic over the features of a family.
+  its HC3 standard error (`t_hc3`), more robust than r to a spread of
+  the feature that changes with the score, with by default a restricted
+  wild bootstrap (`S.correlation_test = 'wild_bootstrap'`: the model
+  without the score fitted, its residuals multiplied by Rademacher signs,
+  one per subject; Davidson & Flachaire 2008), which stays near alpha from
+  20 recordings when that spread changes, or permutations of the score
+  residualised on the covariates (`'permutation'`; Smith's method, Winkler
+  et al. 2014), which can then still reject too often below about 100
+  recordings (`docs/validation.md`, "Correlations: the studentised
+  slope"). Max-statistic over the features of a family.
 - **Multiple testing.** A family is one band × inverse method × measure ×
   feature family × comparison or correlation set. Its tests run on the
   same permutations, and the family's largest statistic is compared with

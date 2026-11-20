@@ -290,20 +290,21 @@ smaller, with the group SDs in the tables.
 A permutation test of r (or partial r) tests that feature and score are
 independent, not that they are uncorrelated (DiCiccio & Romano 2017):
 when the spread of the feature changes with the score but r is 0, it
-rejects too often. `perm_partial_corr_maxT` therefore permutes, in place
+rejects too often. `perm_partial_corr_maxT` therefore tests, in place
 of r, the slope of the feature on the score (covariates and intercept in
 the model) over its HC3 standard error (MacKinnon & White 1985; Long &
-Ervin 2000), each permutation studentised in the same way, then z on
-N − 2 − q degrees of freedom. r is still reported, and `t_hc3` beside it.
-`S.correlation_test = 'wild_bootstrap'` takes the null distribution of
-the same statistic from a restricted wild bootstrap (Rademacher signs,
-null imposed; Davidson & Flachaire 2008; MacKinnon 2013), which keeps the
-link between the score and the spread that a permutation breaks.
+Ervin 2000), then z on N − 2 − q degrees of freedom. r is still
+reported, and `t_hc3` beside it. Its null distribution comes, by default
+(`S.correlation_test = 'wild_bootstrap'`), from a restricted wild
+bootstrap (Rademacher signs, null imposed; Davidson & Flachaire 2008;
+MacKinnon 2013), which keeps the link between the score and the spread;
+`'permutation'` permutes the score instead, each permutation studentised
+in the same way, which breaks that link.
 
 Rejection at p < 0.05 under the null, age and sex as covariates, 499
 permutations or draws, 2,000 datasets per row:
 
-| n | SD of the feature | studentised slope, permutations (default) | studentised slope, wild bootstrap | r, permutations (for comparison) |
+| n | SD of the feature | studentised slope, permutations | studentised slope, wild bootstrap (default) | r, permutations (for comparison) |
 |---|---|---|---|---|
 | 20 | 0.2 + 2\|x\| | 0.102 | 0.057 | 0.207 |
 | 40 | 0.2 + 2\|x\| | 0.084 | 0.054 | 0.238 |
@@ -320,10 +321,15 @@ gives 6–10% at 0.05 with permutations; the wild bootstrap stays within
 0.042–0.060. With a constant spread both lose a little power (a slope of
 0.4 SD found in 0.30, 0.60, 0.80 and 0.98 of the datasets at n = 20, 40,
 60 and 120 with permutations, 0.28, 0.58, 0.79 and 0.98 with the wild
-bootstrap, 0.34, 0.64, 0.83 and 0.99 for r). With fewer than about 100
-recordings, or a feature whose spread visibly changes with the score,
-use the wild bootstrap; plot the feature against the score when a
-correlation matters.
+bootstrap, 0.34, 0.64, 0.83 and 0.99 for r). Hence the wild bootstrap
+is the default: it costs at most 2 points of power, and the
+permutations' excess matters at the numbers of recordings usual here. A
+draw and its opposite signs give the same |t|, so n recordings give
+2^(n − 1) distinct draws (32 at 6, 2,048 at 12): with very few
+recordings its p values are coarse, and the statistics warn when these
+draws are fewer than `S.n_perm` (`run_statistics:wild_bootstrap_draws`);
+permutations, exact when feature and score are independent, are then
+finer. Plot the feature against the score when a correlation matters.
 
 Checks (`tests/test_reference_statistics.m`): `t_hc3` equals statsmodels'
 `OLS(...).fit(cov_type='HC3')` t (1e-10; statsmodels 0.14.5, with and

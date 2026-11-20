@@ -329,11 +329,14 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    (over the pooled SD of the raw values); `g_unadjusted` is the raw
    values' g. A correlation is tested with the slope over its HC3 standard
    error (`t_hc3`), more robust than r to a spread that changes with the
-   score but not fully: with fewer than about 100 recordings and a few
-   extreme scores it can still reject too often (`docs/validation.md`; the
-   statistics warn, `run_statistics:leverage`, and `S.correlation_test =
-   'wild_bootstrap'` or `S.correlation_type = 'spearman'` are then safer);
-   `r` is the (partial) correlation.
+   score, and by default a restricted wild bootstrap (`S.correlation_test
+   = 'wild_bootstrap'`), which stays near `S.alpha` from 20 recordings when
+   that spread changes; permutations (`'permutation'`) can then reject too
+   often below about 100 recordings (`docs/validation.md`; the statistics
+   warn about extreme scores, `run_statistics:leverage`). With very few
+   recordings the wild bootstrap's p values are coarse (2^(n − 1) distinct
+   draws; warned, `run_statistics:wild_bootstrap_draws`); `r` is the
+   (partial) correlation.
 4. In `NBS/<inverse>_<band>_<measure>/`: `NBS_full.csv` (each
    component, with `p_both`, the p to compare with alpha, since both
    directions are tested, and `q_run`, Benjamini–Hochberg over the
@@ -370,7 +373,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table; `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns), covariates (text columns become indicators; numeric codes too when listed as categorical) |
 | `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed. Recordings pooled from several datasets or sites: give the dataset or site column to the correlations' covariates too, and pool only datasets with no participant in two of them |
-| `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'permutation'` | or `'spearman'` (ranks: for skewed scores); or `'wild_bootstrap'` (with fewer than about 100 recordings, or a spread that changes with the score) |
+| `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'wild_bootstrap'` | or `'spearman'` (ranks: for skewed scores); or `'permutation'` (exact when feature and score are independent, but above alpha below about 100 recordings when the spread of a feature changes with the score) |
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |

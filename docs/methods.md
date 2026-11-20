@@ -26,7 +26,10 @@ What each step computes, in more detail than the README.
    by G. Nolte) takes it as a share of the mean eigenvalue of the matrix
    it inverts (0.05: 5%), so it does not depend on the units of the lead
    field. eLORETA and wMNE take the identity as noise covariance, so their
-   filters depend on the head and the channels only; LCMV uses each
+   filters depend on the head and the channels only; wMNE weights each
+   source's depth by its gain in three orientations, as Brainstorm's
+   minimum norm and MNE-Python do (equal to Brainstorm's to 1e-12:
+   `docs/validation.md`; before 1.4.0 by its gain along the normal); LCMV uses each
    recording's broadband covariance and unit-gain filters, without weight
    normalisation, so within a region the deep sources (weaker lead field,
    larger noise gain) weigh more in the region's mean. The PCA

@@ -106,12 +106,18 @@ model.
   without coupling (200 s of simulated 8–12 Hz noise: 0.000, SD 0.005).
   The wMNE kernel (`+wmne/ComputeWMNE.m`) against Brainstorm's minimum
   norm (`bst_inverse_linear_2018`, the same depth weighting, SNR and noise
-  covariance): equal to 1e-12 with free orientations, and with the normals
-  when it is given each source's three orientations; as stage 1 runs it,
-  with the leadfield along the normals, its depth weights come from the
-  gain along the normal (Brainstorm's from the three orientations): on the
-  61-channel cap they correlate 0.88 with Brainstorm's, the filters of
-  each source 0.99 or more (`test_wmne_equals_brainstorm_minnorm`).
+  covariance): equal to 1e-12 with free orientations and with the normals
+  as stage 1 runs it, on the 61-channel cap and on 61 channels of the
+  343-electrode cap (`test_wmne_equals_brainstorm_minnorm`). With the
+  normals each source's depth weight comes from its gain in three
+  orientations, as in Brainstorm and MNE-Python; the 343-electrode cap's
+  leadfield is shipped along the normals, so its gain along two tangents
+  of each source is shipped too
+  (`ftLeadfield_ASA_10-05_343_tangential.mat`, single precision; with the
+  normal gain it gives the three orientations of a new BEM computation to
+  3e-8). Before 1.4.0 the depth weights came from the gain along the
+  normal alone (on the 61-channel cap they correlated 0.88 with
+  Brainstorm's, each source's scale 0.44 to 1.34 times Brainstorm's).
 - `test_static_estimators`, `test_static_settings`, `test_static_stage1`,
   `test_static_integration`: the window mean (`S.static_matrices`) equals
   that of a run with windows; window sizes from cycles or a fixed length,

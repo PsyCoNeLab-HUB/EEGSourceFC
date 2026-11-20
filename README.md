@@ -137,7 +137,7 @@ are fine, e.g. a BIDS `sub-*/eeg/`). What is accepted:
 |---|---|
 | Files | EEGLAB, EDF, BDF, BrainVision (tested), FIF (read in the usability run of `docs/validation.md`, not in the tests), EGI `.mff` folders (not tested); continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`). EDF+D and BDF+D files (gaps between their data records) stop the run: export them as continuous data with each gap marked by a boundary event |
 | Channels | matched by label (case, `EEG ` prefixes, `-REF` suffixes and T3/T4/T5/T6 = T7/T8/P7/P8 handled); EOG, ECG and other channels left out; recordings may miss different channels; flat channels left out; 16 at least (fewer than 32: a warning). On a cap with other names (an ANT equidistant or EGI cap) the channel sets given by 10-20 names (posterior for the IAF, frontal, frontopolar, temporal) take the electrodes nearest to their positions (`cap_channels.m`) |
-| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content. A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there: give its own channel file |
+| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content (with wMNE also in three orientations, for its depth weights). A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there: give its own channel file |
 | Head model | the ICBM152 template (default), another template (Colin27, ...) or one head per subject from T1 MRIs (CAT12): folders made by `tools/make_anatomy.m` with Brainstorm's processes, `S.anatomy` (`docs/anatomy.md`). The cortex normals are taken as directions: normals not of unit length are normalised, with a warning, for the inverse and for the regions' sign flip |
 | Atlases | `'Desikan_Killiany_68'` (default), a Brainstorm scout file on the ICBM152 `tess_cortex_pial_low` surface, or an atlas of the cortex by name (`'Destrieux'`, `'DKT'`, `'Schaefer_100_17net'`, ...: 22 on the ICBM152). The network features need a region table like `3- Analysis/DK68_networks.csv` (`S.network_table`); without one they are skipped |
 | Rates, lengths | any; `S.core_start` and `S.core_duration` set the stretch of each file analysed; bad segments, flat or missing stretches and the trimmed edges of pieces are then removed from it, so the seconds analysed still differ between recordings (`analysed_s` in `stage1_summary.csv`): compare them between groups |
@@ -477,19 +477,6 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   subject's head from a T1 MRI, can be used (`S.anatomy`,
   `tools/make_anatomy.m`); the caps are then template positions carried to
   each head through the MNI normalization, not digitised positions.
-- **wMNE's depth weighting with fixed orientations**: eLORETA (the
-  default) and LCMV are FieldTrip's. The wMNE kernel
-  (`+wmne/ComputeWMNE.m`, var-EEG-FC's port of a Brainstorm minimum norm)
-  equals Brainstorm's current minimum norm (`bst_inverse_linear_2018`,
-  same depth weighting, SNR and noise covariance) to 1e-12 with free
-  orientations, and with fixed orientations when it is given the three
-  orientations of each source. Stage 1 gives it the leadfield along the
-  normals (the default cap ships only that one): its depth weights then
-  come from the gain along the normal, not from the gain over the three
-  orientations as in Brainstorm and MNE-Python. On the 61-channel cap the
-  depth weights correlate 0.88 with Brainstorm's, the filters of each
-  source 0.99 or more, and each source's scale is 0.44 to 1.34 times
-  Brainstorm's (`test_reference_connectivity/test_wmne_equals_brainstorm_minnorm`).
 - **Source leakage**: a region's estimate mixes in its neighbours. wPLI,
   PLI, ciPLV and the orthogonalised measures ignore the zero-lag part, yet
   in simulation stronger coupling planted in the DMN also made the

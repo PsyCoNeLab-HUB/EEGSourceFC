@@ -211,7 +211,8 @@ Results that are already up to date are reused, so after an interruption
 the same command redoes only what is missing. Up to date means made by
 the same code and settings from the same files (the content of every
 input file is hashed, the leadfield and the specparam optimiser
-included), with every output asked for (the region time series of
+included; not the sidecars and copies next to a recording that no reader
+reads: `.json`, `.tsv`, `.bak`, `.orig`, `.old`, `.tmp`, `~`), with every output asked for (the region time series of
 `S.save_scouts` too); outputs of an earlier version of the code are
 recomputed. Outputs made with other settings are never replaced
 silently: stage 1 stops (other matrices need their own `S.results`), and
@@ -253,8 +254,13 @@ per recording, with:
 - `data_rank`: the number of independent signals left after cleaning
   and the average reference (each removed ICA component or interpolated
   channel lowers it; the rounding of data saved as 32-bit floats is not
-  counted; below
+  counted, nor that of files of integers; below
   `S.min_channels` a warning; `run_all` prints its range);
+- `quantisation_step`: for files of integers (EDF, BDF, BrainVision
+  INT_16, or such a file converted to floats without further processing),
+  the step of their values in µV; its rounding is a noise in every
+  channel, which would otherwise count as signal in a recording cleaned
+  and then saved as EDF;
 - the head model (`anatomy`);
 - `eloreta_iterations`, `eloreta_reldef`: eLORETA's iterations and the
   last relative change of its weights (about 3e-6 after FieldTrip's 21
@@ -471,13 +477,19 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
   subject's head from a T1 MRI, can be used (`S.anatomy`,
   `tools/make_anatomy.m`); the caps are then template positions carried to
   each head through the MNI normalization, not digitised positions.
-- **wMNE not compared with a reference**: eLORETA (the default) and LCMV
-  are FieldTrip's. The wMNE kernel (`+wmne/ComputeWMNE.m`) is var-EEG-FC's
-  port of an earlier Brainstorm minimum norm: the tests check that it
-  localises single simulated sources and is consistent (each source's
-  power from the channels' cross-spectra equals that of its own signal),
-  not that it equals Brainstorm's current minimum norm
-  (`bst_inverse_linear_2018`) or MNE-Python's.
+- **wMNE's depth weighting with fixed orientations**: eLORETA (the
+  default) and LCMV are FieldTrip's. The wMNE kernel
+  (`+wmne/ComputeWMNE.m`, var-EEG-FC's port of a Brainstorm minimum norm)
+  equals Brainstorm's current minimum norm (`bst_inverse_linear_2018`,
+  same depth weighting, SNR and noise covariance) to 1e-12 with free
+  orientations, and with fixed orientations when it is given the three
+  orientations of each source. Stage 1 gives it the leadfield along the
+  normals (the default cap ships only that one): its depth weights then
+  come from the gain along the normal, not from the gain over the three
+  orientations as in Brainstorm and MNE-Python. On the 61-channel cap the
+  depth weights correlate 0.88 with Brainstorm's, the filters of each
+  source 0.99 or more, and each source's scale is 0.44 to 1.34 times
+  Brainstorm's (`test_reference_connectivity/test_wmne_equals_brainstorm_minnorm`).
 - **Source leakage**: a region's estimate mixes in its neighbours. wPLI,
   PLI, ciPLV and the orthogonalised measures ignore the zero-lag part, yet
   in simulation stronger coupling planted in the DMN also made the
@@ -586,7 +598,9 @@ the states, which this pipeline does not have; a test whose reference
 wildboottest) is not installed (`docs/validation.md` says where to put
 them); and a few by condition: the leadfield check of the Python route
 when OpenMEEG's programs are installed (FieldTrip's route is then used),
-the head check without Brainstorm's ICBM152 head, and one LCMV check when
+the leadfield of a new cap (minutes and about 7 GB of memory) unless the
+environment variable `OPENMEEG_PYTHON` names a Python with OpenMEEG's
+package, the head check without Brainstorm's ICBM152 head, and one LCMV check when
 FieldTrip's own limit would keep the same components. The skips are
 listed in the results' `Incomplete` column with the reason.
 

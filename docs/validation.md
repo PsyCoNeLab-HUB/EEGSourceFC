@@ -81,7 +81,10 @@ model.
   simulated recordings: a head folder holding the shipped ICBM152's files
   gives exactly the shipped results; individual heads, the fallback, a
   missing folder or file; atlases by name and their order; the settings;
-  a leadfield made again when its head changes; `make_anatomy` with
+  a leadfield made again when its head changes; a cap given as a CSV of
+  21 of the ASA 10-05 positions gets the shipped cap's leadfield at these
+  positions, computed with OpenMEEG (only with `OPENMEEG_PYTHON`: below);
+  `make_anatomy` with
   Brainstorm's ICBM152 template gives the shipped cortex, scalp, atlas and
   cap (skipped without Brainstorm's ICBM152 template, which a git copy of
   Brainstorm lacks: below).
@@ -101,6 +104,14 @@ model.
   formula written without FieldTrip (10⁻¹⁰, whole recording, 2 s or
   10-cycle epochs, windows), and its `test_debiased_wpli` that it is about 0
   without coupling (200 s of simulated 8–12 Hz noise: 0.000, SD 0.005).
+  The wMNE kernel (`+wmne/ComputeWMNE.m`) against Brainstorm's minimum
+  norm (`bst_inverse_linear_2018`, the same depth weighting, SNR and noise
+  covariance): equal to 1e-12 with free orientations, and with the normals
+  when it is given each source's three orientations; as stage 1 runs it,
+  with the leadfield along the normals, its depth weights come from the
+  gain along the normal (Brainstorm's from the three orientations): on the
+  61-channel cap they correlate 0.88 with Brainstorm's, the filters of
+  each source 0.99 or more (`test_wmne_equals_brainstorm_minnorm`).
 - `test_static_estimators`, `test_static_settings`, `test_static_stage1`,
   `test_static_integration`: the window mean (`S.static_matrices`) equals
   that of a run with windows; window sizes from cycles or a fixed length,
@@ -130,7 +141,7 @@ skipped, reported as incomplete, not failed):
 | `test_reference_statistics` | PERMUTOOLS (github.com/mickcrosse/PERMUTOOLS) and PALM (github.com/andersonwinkler/PALM, commit 7c00e18), as `Toolboxes/GitHub resources/PERMUTOOLS-master` and `PALM-master` or on the path; statsmodels and wildboottest 0.3.2, in the Python virtual environment `Toolboxes/python-references` (`python3 -m venv python-references`, then `python-references/bin/pip install wildboottest==0.3.2 statsmodels`) or in `python3` (stored statsmodels 0.14.5 values are compared without Python) |
 | `test_static_statistics` | the Brain Connectivity Toolbox (`Toolboxes/BCT`), for the comparison of the graph metrics only |
 | `test_static_decisions` | the Bioinformatics Toolbox (`mafdr`), for the comparison of `fdr_bh` only |
-| `test_anatomy` | Brainstorm's whole tree with its ICBM152 template (`brainstorm3/defaults/anatomy/ICBM152`: in Brainstorm's zip, not in its git repository, which `tools/fetch_toolboxes.sh` fetches; copy that folder from the zip of the same version; `tools/make_anatomy.m` needs it too), for `make_anatomy` |
+| `test_anatomy` | Brainstorm's whole tree with its ICBM152 template (`brainstorm3/defaults/anatomy/ICBM152`: in Brainstorm's zip, not in its git repository, which `tools/fetch_toolboxes.sh` fetches; copy that folder from the zip of the same version; `tools/make_anatomy.m` needs it too), for `make_anatomy`; a Python with OpenMEEG's package (`pip install openmeeg numpy scipy`) named by the environment variable `OPENMEEG_PYTHON`, for the leadfield of a new cap |
 | `test_psd` | FieldTrip and Brainstorm as fetched by `tools/fetch_toolboxes.sh` (`clusterstat`, `ft_inverse_eloreta`, Brainstorm's PSD functions) |
 
 The suite runs on R2024b and the latest MATLAB release on Linux, Windows
@@ -138,7 +149,13 @@ and macOS (`.github/workflows/tests.yml`: the toolboxes fetched with
 `tools/fetch_toolboxes.sh --static`, no Parallel Computing Toolbox, and on
 Windows the Visual C++ 2010 runtime that FieldTrip's MEX files need); a
 second job runs `tests/python` (the checks of the leadfield tool, with
-OpenMEEG's Python package from PyPI, on Linux). Three tests are skipped by design, since they need the brain network
+OpenMEEG's Python package from PyPI, on Linux). On Linux the suite also
+computes the leadfield of a new cap (`test_anatomy/test_leadfield_of_a_new_cap`:
+21 positions of the ASA 10-05 cap given as a CSV file, through
+`tools/build_leadfield_openmeeg.py`, must give the shipped cap's leadfield
+at these positions; elsewhere only with the environment variable
+`OPENMEEG_PYTHON` naming a Python with OpenMEEG's package: minutes and
+about 7 GB of memory). Three tests are skipped by design, since they need the brain network
 states: the windowed stage 2 of `test_static_integration`, and the
 duration and adjusted Rand index checks of `test_reference_statistics`.
 Run one MATLAB release at a time on one machine: `test_static_integration`
@@ -206,7 +223,22 @@ deletes.
   for 60 channels, 2.4 × 10⁻¹⁰ for 129), so that the rounding of 32-bit
   floats does not count as one more signal. In ICA-cleaned recordings the
   gap between kept and removed eigenvalues is wide, so the limit does not
-  decide the rank.
+  decide the rank. Files of integers round each value to a step q (16-bit
+  EDF, 24-bit BDF, BrainVision INT_16: the step is in the header; a file
+  of integers converted to floats without further processing: the values
+  sit on a step, which is found), a noise of variance q²/12 in every
+  channel, far above that rule for 16-bit files, which fills the
+  dimensions that cleaning removed; eigenvalues up to twice that variance
+  are not counted either (`get_eeg_data`, `quantisation_step` in
+  `stage1_summary.csv`). Eight cleaned recordings of 60 channels (rank
+  24–44) saved as 16-bit EDF: rank 44–59 with MNE's rule alone, the rank
+  of the float file in all eight with the step (their smallest eigenvalue
+  112 to 39,000 times the limit); as 24-bit BDF: the rank of the float
+  file with either rule (`test_static_estimators/test_signal_rank_of_integer_files`,
+  `test_static_stage1/test_data_rank`: a recording of rank 44 saved as
+  EDF has rank 44, 52 with MNE's rule alone). The symmetric
+  orthogonalisation counts the regions' rank with MNE's rule, at most the
+  data rank; LCMV's `lcmv_kappa = 'rank'` is the data rank.
 - **Other head models** (`docs/anatomy.md`). Three heads made by
   `tools/make_anatomy.m` with Brainstorm 3.250107 (with its fix 952475b)
   and compared with the shipped head through their leadfields (the 343
@@ -250,8 +282,8 @@ deletes.
   ICBM152, as it should. Edge-level results therefore depend on the head
   model, and a study should report which one it used.
 - **Not tested here**: computing a leadfield for a new cap on Windows
-  (the tests themselves pass on Linux, Windows and macOS on GitHub:
-  "Tests" above).
+  and macOS (tested on Linux on GitHub: "Tests" above; the other tests
+  pass on Linux, Windows and macOS).
 
 ## Statistics
 

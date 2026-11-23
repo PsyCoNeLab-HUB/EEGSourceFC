@@ -207,15 +207,20 @@ deletes.
   max-statistic family test). 16 + 16 recordings of 60 s, DMN coupling
   0.30 against 0.45: the measured within-DMN wPLI follows each
   recording's planted coupling (r = 0.77); the group difference is found
-  (g = 1.78, family-wise p = 0.0025, `p_bb` = 0.004), but not confined to
+  (g = 1.78, family-wise p = 0.0025, `p_bb` = 0.005), but not confined to
   the DMN: the salience–DMN block differs more (g = 2.29), 8 other blocks
   are significant, and the NBS component (37 edges, in the planted
   direction, none in the other) has 31% of its regions in the DMN (source
   leakage). The planted score correlates r = 0.67 with within-DMN wPLI
-  (0.60 planted) but is not significant after the correction over the
-  family (family-wise p = 0.14). The null dataset (equal coupling, no
-  correlation): no significant test in the run (0 of 214), no NBS
-  component.
+  (0.60 planted; p = 0.002 by the wild bootstrap) but is not significant
+  after the correction over its family of 28 network blocks (family-wise
+  p = 0.55): with 16 subjects the bootstrap's null differs between
+  blocks, and blocks with a wider null set the maximum (the
+  max-statistic stays valid but loses power). The three global graph
+  metrics, which follow the same coupling, do correlate (|r| 0.62–0.68,
+  family-wise p ≤ 0.008). The null dataset (equal coupling, no
+  correlation): within-DMN g = 0.47 (family-wise p = 0.98), no
+  significant test in the run (0 of 214), no NBS component.
 - **Usability.** Twelve simulated recordings made as unlike each other as
   possible, in one folder without a BIDS layout: 19 channels with the old
   10-20 names (T3–T6), 32 with labels such as `EEG Fp1-REF`, 64 and 128

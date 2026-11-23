@@ -10,7 +10,8 @@ function tests = test_reference_statistics
 %     freedom equal PALM's v statistic and -savedof output, and p_unc and
 %     p_maxT (z with each permutation's own df, -twotail) agree with PALM's
 %     within Monte Carlo error; also for a column with missing values;
-%     t_to_z equals PALM's palm_gtoz;
+%     the same with sign flips (opts.null 'sign_flip', S.group_test)
+%     against PALM's -ise; t_to_z equals PALM's palm_gtoz;
 %   - perm_ancova_maxT with covariates: the adjusted group difference
 %     equals fitlm's coefficient, and the adjusted g is that coefficient
 %     over the pooled SD of the raw values times Hedges' J on nA + nB - 2
@@ -29,6 +30,11 @@ function tests = test_reference_statistics
 %     error;
 %   - hedges_g equals PERMUTOOLS' booteffectsize (Cohen's d, pooled SD,
 %     bias-corrected), and perm_ancova_maxT's g uses it;
+%   - bca_interval equals MATLAB's bootci 'bca' on the same resamples; with
+%     groups as strata, its acceleration is the exact one for a difference
+%     of means, and perm_ancova_maxT's interval of g is it; nct_g_interval
+%     (tools/validation: the reference interval of the coverage check)
+%     equals scipy's noncentral t (values computed with scipy 1.15.3);
 %   - the duration checks (duration_rank_summary) with one stratum: the
 %     rank test's p agrees with MATLAB's ranksum (exact) within Monte Carlo
 %     error, Cliff's delta equals PERMUTOOLS' booteffectsize 'cliff';
@@ -117,6 +123,45 @@ ok = ~isnan(Y(:, 3));
 P = run_palm(tc, Y(ok, 3), [ones(nnz(ok), 1), double(isB(ok)), age(ok)], isB(ok), N);
 verifyEqual(tc, R.t(3), P.G, 'AbsTol', 1e-4);
 verifyEqual(tc, R.df(3), P.df, 'AbsTol', 1e-4);
+verifyEqual(tc, R.p_unc(3), P.p_unc, 'AbsTol', mc_tol(P.p_unc, N));
+end
+
+function test_sign_flips_against_palm(tc)
+% S.group_test 'sign_flip' (opts.null): G and df as above, p_unc and
+% p_maxT against PALM with -ise (independent and symmetric errors: the
+% residuals of the model without the group times random signs, then the
+% full model refitted; Freedman-Lane, PALM's default) within Monte Carlo
+% error; without and with a covariate, groups of unequal size and spread,
+% and a column with missing values (its subjects' signs of the same draws)
+pf = reference_folder(tc, 'palm.m', 'PALM-master');
+tc.applyFixture(matlab.unittest.fixtures.PathFixture(pf));
+rs = RandStream('mrg32k3a', 'Seed', 24);
+nA = 12;  nB = 18;  n = nA + nB;
+isB = [false(nA, 1); true(nB, 1)];
+age = 20 + 40 * rand(rs, n, 1);
+Y = randn(rs, n, 5) .* (1 + 1.5 * isB) + 0.03 * age;      % group B 2.5 x the SD
+Y(:, 1) = Y(:, 1) + 1.2 * isB;
+Y(:, 2) = 4 * Y(:, 2);
+N = 10000;
+o = struct('n_perm', N, 'seed', 5, 'n_boot', 0, 'null', 'sign_flip');
+for cov = [false, true]
+    X = [ones(n, 1), double(isB)];  Z = [];
+    if cov, X = [X, age]; Z = age; end %#ok<AGROW>
+    R = perm_ancova_maxT(Y, isB, Z, o);
+    P = run_palm(tc, Y, X, isB, N, '-ise');
+    verifyEqual(tc, R.t, P.G, 'AbsTol', 1e-4);
+    verifyEqual(tc, R.df, P.df, 'AbsTol', 1e-4);
+    verifyEqual(tc, R.p_unc, P.p_unc, 'AbsTol', mc_tol(P.p_unc, N));
+    verifyEqual(tc, R.p_maxT, P.p_fwe, 'AbsTol', mc_tol(P.p_fwe, N));
+end
+Rp = perm_ancova_maxT(Y, isB, age, rmfield(o, 'null'));  % the permutations: other draws, other p
+verifyEqual(tc, Rp.t, R.t);
+verifyNotEqual(tc, Rp.p_unc, R.p_unc);
+Y([1:4, nA + (1:6)], 3) = NaN;
+R = perm_ancova_maxT(Y, isB, age, o);
+ok = ~isnan(Y(:, 3));
+P = run_palm(tc, Y(ok, 3), [ones(nnz(ok), 1), double(isB(ok)), age(ok)], isB(ok), N, '-ise');
+verifyEqual(tc, R.t(3), P.G, 'AbsTol', 1e-4);
 verifyEqual(tc, R.p_unc(3), P.p_unc, 'AbsTol', mc_tol(P.p_unc, N));
 end
 
@@ -387,6 +432,101 @@ d = booteffectsize(Y(isB, :), Y(~isB, :), 'paired', 0, 'effect', 'cohen', 'varty
 verifyEqual(tc, R.g, d', 'RelTol', 1e-12, 'perm_ancova_maxT''s g: B - A');
 end
 
+function test_bca_interval_equals_bootci(tc)
+% bca_interval gives MATLAB's bootci 'bca' interval from the same
+% resamples (bootstrp after the same seed) and jackknife values (jackknife):
+% a skewed statistic, a mean, and a median with ties (bias correction from
+% the share equal to the statistic); 90% and 95%. When every jackknife
+% value is the same (a median of 15 integers), the acceleration is 0 and
+% the interval is bootci's bias-corrected percentile ('cper'); bootci
+% 'bca' then takes the rounding of their mean (1 ulp) for an acceleration
+% of -1 / (6 sqrt(n))
+rs = RandStream('mrg32k3a', 'Seed', 31);
+x = exp(randn(rs, 25, 1));
+y = [1 1 2 2 2 3 3 3 4 4 4 5 6 6 6 7]';           % median 3.5; jackknife values 3 and 4
+cases = {@skewness, x; @median, y; @mean, x};
+verifyGreaterThan(tc, numel(unique(jackknife(@median, y))), 1);
+verifyGreaterThan(tc, mean(bootstrp(999, @median, y) == median(y)), 0.05);   % ties with the statistic
+for k = 1:size(cases, 1)
+    f = cases{k, 1};  d = cases{k, 2};
+    for alpha = [0.05, 0.1]
+        rng(40 + k, 'twister');
+        ci = bootci(999, {f, d}, 'Type', 'bca', 'Alpha', alpha);
+        rng(40 + k, 'twister');
+        b = bootstrp(999, f, d);
+        [lo, hi] = bca_interval(f(d), b, jackknife(f, d), alpha);
+        verifyEqual(tc, [lo, hi], ci(:)', 'AbsTol', 1e-12, sprintf('%s, alpha %g', func2str(f), alpha));
+        [lo1, hi1] = bca_interval(f(d), b, jackknife(f, d), alpha, ones(size(d)));   % one stratum: the same
+        verifyEqual(tc, [lo1, hi1], [lo, hi], 'AbsTol', 1e-15);
+    end
+end
+y15 = [1 2 2 3 3 3 3 3 3 3 4 4 5 6 6]';          % every jackknife median 3
+j = jackknife(@median, y15);
+verifyEqual(tc, numel(unique(j)), 1);
+rng(45, 'twister');
+ci = bootci(999, {@median, y15}, 'Type', 'cper');
+rng(45, 'twister');
+[lo, hi] = bca_interval(median(y15), bootstrp(999, @median, y15), j);
+verifyEqual(tc, [lo, hi], ci(:)', 'AbsTol', 1e-12);
+end
+
+function test_bca_interval_strata(tc)
+% two groups resampled separately (strata): the acceleration is the
+% skewness / 6 of the statistic's linear approximation (Davison and
+% Hinkley 1997), each term (n_g - 1) / n_g (group mean of jstat - jstat):
+% for the difference of two means, exactly the empirical influence values
+% over n_g, (mean(a) - a_i) / n_a and (b_i - mean(b)) / n_b; perm_ancova_maxT's
+% unadjusted g interval is bca_interval with the two groups as strata
+rs = RandStream('mrg32k3a', 'Seed', 32);
+a = exp(randn(rs, 10, 1));  b = 1 + exp(randn(rs, 30, 1));
+stat = mean(b) - mean(a);
+bs = zeros(2000, 1);
+for i = 1:2000
+    bs(i) = mean(b(randi(rs, 30, 30, 1))) - mean(a(randi(rs, 10, 10, 1)));
+end
+ja = arrayfun(@(i) mean(b) - mean(a([1:i - 1, i + 1:10])), (1:10)');
+jb = arrayfun(@(i) mean(b([1:i - 1, i + 1:30])) - mean(a), (1:30)');
+[lo, hi] = bca_interval(stat, bs, [ja; jb], 0.05, [ones(10, 1); 2 * ones(30, 1)]);
+l = [(mean(a) - a) / 10; (b - mean(b)) / 30];
+acc = sum(l .^ 3) / (6 * sum(l .^ 2) ^ 1.5);
+z0 = norminv(mean(bs < stat) + mean(bs == stat) / 2);
+z = norminv(0.025) * [1, -1];
+q = prctile(bs, 100 * normcdf(z0 + (z0 + z) ./ (1 - acc * (z0 + z))));
+verifyEqual(tc, [lo, hi], q, 'AbsTol', 1e-12);
+[lo0, hi0] = bca_interval(stat, bs, [ja; jb]);                    % pooled: another acceleration
+verifyGreaterThan(tc, abs(lo0 - lo) + abs(hi0 - hi), 1e-6);
+% perm_ancova_maxT: the CI of g without covariates from the same resamples
+isB = [false(10, 1); true(30, 1)];
+R = perm_ancova_maxT([a; b], isB, [], struct('n_perm', 99, 'seed', 1, 'n_boot', 300));
+r2 = RandStream('mrg32k3a', 'Seed', 1 + 1);                          % opts.seed + the column
+gb = zeros(300, 1);
+for i = 1:300
+    ia = randi(r2, 10, 10, 1);  ib = randi(r2, 30, 30, 1);            % group A drawn first
+    gb(i) = hedges_g(b(ib), a(ia));
+end
+gj = [arrayfun(@(i) hedges_g(b, a([1:i - 1, i + 1:10])), (1:10)'); arrayfun(@(i) hedges_g(b([1:i - 1, i + 1:30]), a), (1:30)')];
+[glo, ghi] = bca_interval(hedges_g(b, a), gb, gj, 0.05, [ones(10, 1); 2 * ones(30, 1)]);
+verifyEqual(tc, [R.g_ci_low, R.g_ci_high], [glo, ghi], 'AbsTol', 1e-12);
+end
+
+function test_nct_g_interval_equals_scipy(tc)
+% nct_g_interval, the noncentral t interval of Hedges' g (Steiger and
+% Fouladi 1997): limits computed with scipy 1.15.3 (scipy.stats.nct.cdf
+% solved by brentq for the noncentralities, times J / sqrt(nA nB / (nA + nB)))
+tc.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(fileparts(fileparts(mfilename('fullpath'))), ...
+    'tools', 'validation')));
+cases = [0.5 20 20 -0.120887167667 1.114538251178
+         0.8 10 30 0.071078315057 1.519050452514
+         0 30 30 -0.499483550148 0.499483550148
+         -1.2 12 9 -2.099033093641 -0.274912708232];
+for k = 1:size(cases, 1)
+    [lo, hi] = nct_g_interval(cases(k, 1), cases(k, 2), cases(k, 3));
+    verifyEqual(tc, [lo, hi], cases(k, 4:5), 'AbsTol', 1e-8, sprintf('case %d', k));
+end
+[lo, hi] = nct_g_interval(NaN, 10, 10);
+verifyTrue(tc, isnan(lo) && isnan(hi));
+end
+
 function test_duration_checks_against_ranksum(tc)
 assumeNotEmpty(tc, which('duration_rank_summary'), 'no states in this pipeline');
 pt = reference_folder(tc, 'booteffectsize.m', 'PERMUTOOLS-master');
@@ -454,10 +594,11 @@ end
 assumeNotEmpty(tc, folder, sprintf('%s (%s) not found: reference check skipped', file, repo));
 end
 
-function P = run_palm(tc, Y, X, isB, N)
+function P = run_palm(tc, Y, X, isB, N, varargin)
 % PALM (the downloaded copy) on CSV files: the contrast of the group column,
 % the two groups as variance groups (so its v statistic), -twotail,
-% -savedof; PALM's defaults otherwise (Freedman-Lane, Ridgway partitioning)
+% -savedof; PALM's defaults otherwise (Freedman-Lane, Ridgway partitioning,
+% permutations); varargin: more options (e.g. '-ise', sign flips only)
 d = tc.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture).Folder;
 writematrix(Y, fullfile(d, 'y.csv'));
 writematrix(X, fullfile(d, 'x.csv'));
@@ -466,7 +607,8 @@ writematrix(1 + double(isB), fullfile(d, 'vg.csv'));
 o = fullfile(d, 'r'); %#ok<NASGU>
 p0 = path;  restore = onCleanup(@() path(p0)); %#ok<NASGU>   % palm adds its own folders
 evalc(['palm(''-i'', fullfile(d, ''y.csv''), ''-d'', fullfile(d, ''x.csv''), ''-t'', fullfile(d, ''c.csv''), ', ...
-       '''-vg'', fullfile(d, ''vg.csv''), ''-n'', N, ''-twotail'', ''-savedof'', ''-o'', o, ''-seed'', 11, ''-quiet'')']);
+       '''-vg'', fullfile(d, ''vg.csv''), ''-n'', N, ''-twotail'', ''-savedof'', ''-o'', o, ''-seed'', 11, ''-quiet'', ', ...
+       'varargin{:})']);
 rd = @(suffix) readmatrix(fullfile(d, ['r_dat_vstat' suffix]));
 P.G = reshape(rd('.csv'), [], 1);
 P.p_unc = reshape(rd('_uncp.csv'), [], 1);

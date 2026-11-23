@@ -10,7 +10,9 @@ function [R, D] = perm_ancova_maxT(Y, isB, Z, opts)
 %   isB   n x 1 logical, the group whose difference is reported: effects are
 %         (isB) - (~isB)
 %   Z     n x q covariates ([] for none)
-%   opts  .n_perm, .seed, .n_boot (bootstrap of the effect sizes; 0 = no CI)
+%   opts  .n_perm, .seed, .n_boot (bootstrap of the effect sizes; 0 = no CI),
+%         .null: 'permutation' (default) or 'sign_flip' (the pipeline
+%         passes S.group_test), below
 %
 %   Without covariates: Welch t; group labels are permuted.
 %   With covariates: ANCOVA y = b0 + b1*group + Z*c (both groups in one
@@ -19,6 +21,21 @@ function [R, D] = perm_ancova_maxT(Y, isB, Z, opts)
 %   is liberal when the groups differ in size and variance);
 %   Freedman-Lane permutation: residuals of the reduced model y ~ Z are
 %   permuted and the full model refitted.
+%   opts.null = 'sign_flip': the residuals of the reduced model (y ~ 1
+%   without covariates) are multiplied by random signs, one per subject and
+%   draw, instead of permuted, and the full model refitted (Freedman-Lane
+%   with sign flipping: PALM's -ise, independent and symmetric errors;
+%   Winkler et al. 2014, NeuroImage 92:381, Table 2 and section "Sign
+%   flipping"). Each subject keeps its own residual, so a group whose
+%   values spread more keeps its spread in every draw: with symmetric
+%   values the null stays near alpha when the groups differ in size and
+%   spread, where permutations, which need exchangeable subjects, reject
+%   too often over many correlated columns (docs/validation.md, "Sign
+%   flips and permutations under the null"). With skewed values (as
+%   connectivity edges are) the sign flips' symmetric null is wrong, and
+%   with unequal groups they can reject more often than permutations,
+%   which stay exact when the groups differ only in their mean. 2^n sign
+%   patterns (half of them mirror images: the same |z|).
 %   The statistic of the data and of every permutation is converted to z
 %   with its own Aspin-Welch (Welch-Satterthwaite without covariates)
 %   degrees of freedom (welch_G, t_to_z) before the p-values are counted,
@@ -45,8 +62,11 @@ function [R, D] = perm_ancova_maxT(Y, isB, Z, opts)
 %   Welch-Satterthwaite or Aspin-Welch degrees of freedom), p_unc, p_maxT
 %   (FWER across the K columns: the largest |z| of each permutation),
 %   g, g_ci_low, g_ci_high: the effect size of the difference tested, on
-%   the subjects of the test, with a percentile bootstrap CI (n_boot
-%   resamples within each group). Without covariates Hedges' g of the
+%   the subjects of the test, with a bias-corrected and accelerated (BCa)
+%   bootstrap CI (n_boot resamples within each group; bca_interval, as
+%   MATLAB's bootci, the acceleration from the jackknife over the
+%   subjects; in groups of 10-30 the percentile CI covered 90-95%, BCa
+%   93-96%: docs/validation.md). Without covariates Hedges' g of the
 %   values (hedges_g). With covariates the adjusted difference b1 over the
 %   pooled within-group SD of the raw values, times Hedges' exact J on
 %   nA + nB - 2 degrees of freedom: the effect size of the What Works
@@ -65,7 +85,12 @@ function [R, D] = perm_ancova_maxT(Y, isB, Z, opts)
 if nargin < 3, Z = []; end
 isB = logical(isB(:));
 rs = RandStream('mrg32k3a', 'Seed', opts.seed);
-[~, P] = sort(rand(rs, n, opts.n_perm), 1);       % one permutation of all subjects per column of P
+flip = isfield(opts, 'null') && strcmpi(opts.null, 'sign_flip');
+if flip
+    F = 2 * (rand(rs, n, opts.n_perm) > 0.5) - 1;   % one sign per subject and draw, the same in every column
+else
+    [~, P] = sort(rand(rs, n, opts.n_perm), 1);   % one permutation of all subjects per column of P
+end
 
 t_obs = nan(1, K);  dfw = nan(1, K);  Zp = nan(opts.n_perm, K);
 nA = zeros(1, K); nB = nA; mA = nan(1, K); mB = mA; sA = mA; sB = mA; dif = mA; g = mA; glo = mA; ghi = mA;
@@ -79,11 +104,16 @@ for j = 1:K
     mA(j) = mean(y(~b));  mB(j) = mean(y(b));
     sA(j) = std(y(~b));  sB(j) = std(y(b));
     if var(y) == 0, continue; end                 % constant: nothing to test
-    ord = restrict_permutations(P, ok);
+    if ~flip, ord = restrict_permutations(P, ok); end
     if isempty(Z)
         dif(j) = mB(j) - mA(j);
         [t_obs(j), dfw(j)] = welch_t(y, b);
-        [Tj, dfj] = welch_t(y(ord), b);
+        if flip                                   % the residuals of the mean, times the signs (PALM -ise)
+            m = mean(y);
+            [Tj, dfj] = welch_t(m + (y - m) .* F(ok, :), b);
+        else
+            [Tj, dfj] = welch_t(y(ord), b);
+        end
     else
         Zj = Z(ok, :);
         X0 = [ones(numel(y), 1), Zj];
@@ -97,7 +127,11 @@ for j = 1:K
         [t_obs(j), dif(j), dfw(j)] = welch_G(y, X1, c, b);
         fit0 = X0 * (X0 \ y);
         r0 = y - fit0;
-        Ystar = fit0 + r0(ord);                  % Freedman-Lane
+        if flip
+            Ystar = fit0 + r0 .* F(ok, :);       % Freedman-Lane with sign flips (PALM -ise)
+        else
+            Ystar = fit0 + r0(ord);              % Freedman-Lane
+        end
         [Tj, ~, dfj] = welch_G(Ystar, X1, c, b);
     end
     Zp(:, j) = t_to_z(Tj(:), dfj(:));            % each permutation on its own degrees of freedom (PALM)
@@ -159,20 +193,23 @@ t = t(:);  df = df(:);
 end
 
 function [g, lo, hi] = hedges_g_boot(a, b, nboot, seed)
-% Hedges' g of b - a (hedges_g) and its percentile bootstrap CI
+% Hedges' g of b - a (hedges_g) and its BCa bootstrap CI (bca_interval):
+% subjects resampled within each group; the acceleration from the
+% jackknife, each subject of either group left out in turn, within its
+% group (strata)
 g = hg(a, b);
 lo = NaN;  hi = NaN;
-if nboot > 0
+if nboot > 0 && isfinite(g)
     rs = RandStream('mrg32k3a', 'Seed', seed);
     gb = zeros(nboot, 1);
     for i = 1:nboot
         gb(i) = hg(a(randi(rs, numel(a), numel(a), 1)), b(randi(rs, numel(b), numel(b), 1)));
     end
-    gb = gb(isfinite(gb));
-    if ~isempty(gb)
-        q = prctile(gb, [2.5, 97.5]);
-        lo = q(1);  hi = q(2);
-    end
+    na = numel(a);  nb = numel(b);
+    gj = zeros(na + nb, 1);
+    for i = 1:na, gj(i) = hg(a([1:i - 1, i + 1:na]), b); end
+    for i = 1:nb, gj(na + i) = hg(a, b([1:i - 1, i + 1:nb])); end
+    [lo, hi] = bca_interval(g, gb, gj, 0.05, [ones(na, 1); 2 * ones(nb, 1)]);
 end
 end
 
@@ -181,9 +218,11 @@ g = hedges_g(b, a);                           % b - a: the effect of the group i
 end
 
 function [g, lo, hi] = adjusted_g_boot(y, X1, b, nboot, seed)
-% the adjusted g (adjusted_g) and its percentile bootstrap CI: subjects
-% resampled within each group, in the order of hedges_g_boot (the same
-% resamples as the raw g's), the model refitted on each resample
+% the adjusted g (adjusted_g) and its BCa bootstrap CI (bca_interval):
+% subjects resampled within each group, in the order of hedges_g_boot (the
+% same resamples as the raw g's), the model refitted on each resample and
+% on each subject left out (the jackknife of the acceleration, within its
+% group)
 g = adjusted_g(y, X1, b);
 lo = NaN;  hi = NaN;
 if nboot > 0 && ~isnan(g)
@@ -194,10 +233,14 @@ if nboot > 0 && ~isnan(g)
         k = [ia(randi(rs, numel(ia), numel(ia), 1)); ib(randi(rs, numel(ib), numel(ib), 1))];
         gb(i) = adjusted_g(y(k), X1(k, :), b(k));
     end
-    gb = gb(isfinite(gb));
-    if numel(gb) >= nboot / 2
-        q = prctile(gb, [2.5, 97.5]);
-        lo = q(1);  hi = q(2);
+    if nnz(isfinite(gb)) >= nboot / 2
+        n = numel(y);
+        gj = nan(n, 1);
+        for i = 1:n
+            k = [1:i - 1, i + 1:n];
+            gj(i) = adjusted_g(y(k), X1(k, :), b(k));
+        end
+        [lo, hi] = bca_interval(g, gb, gj, 0.05, double(b(:)));
     end
 end
 end

@@ -11,7 +11,8 @@ What each step computes, in more detail than the README.
    their covariance, by MNE-Python's rule for data stored as 32-bit
    floats, `connectivity.signal_rank`; each ICA component removed or
    channel interpolated lowers it, the rounding of 32-bit floats does
-   not), is reported in `stage1_summary.csv`,
+   not, nor that of files of integers, each channel against its own step:
+   `connectivity.channel_rank`), is reported in `stage1_summary.csv`,
    with a warning below `S.min_channels`. The data are
    re-referenced to the average. Boundary events and stretches of NaN cut
    the recording into continuous pieces. `S.core_start` and
@@ -155,9 +156,11 @@ window settings for the same measure are separate runs, each with its own
   the two lengths, and a recording made only of such pieces has no window
   mean (NaN, with a warning naming it); `check_settings` warns
   (`check_settings:window_vs_segment`). The template's `S.min_segment` is
-  6 s so that the 6 s AEC windows fit in every piece kept (4 s is enough
-  for `'full'`); for recordings that are each a single piece of minutes,
-  the two give the same data.
+  6 s so that the 6 s AEC windows fit in every piece kept and the
+  whole-recording matrices and the window mean are made of the same data
+  (4 s is enough for `'full'` alone, and keeps more of a recording cut into
+  pieces of 4–6 s); for recordings that are each a single piece of
+  minutes, the two give the same data.
 
 **Which matrix for phase measures.** For wPLI, ciPLV, PLV and PLI the
 whole recording (`'full'`) is the default and is recommended. Their
@@ -315,13 +318,18 @@ For every band, inverse method and measure of `S.static_measures`
   a warning.
 - **Tests.** Group comparisons: Welch t, or with covariates ANCOVA with
   the Welch-type G statistic and Freedman–Lane permutations
-  (`S.n_perm`), the statistic of the data and of every permutation
+  (`S.n_perm`; or sign flips of the same residuals, `S.group_test =
+  'sign_flip'`, PALM's `-ise`: near alpha when one group is more
+  variable if the values are symmetric, above it when they are skewed, as
+  connectivity edges are; `docs/validation.md`), the statistic of the data and of every permutation
   turned into z on its own Welch–Satterthwaite or Aspin–Welch degrees of
   freedom before the p-values are counted, as PALM does (Winkler et al.
   2014). Each comparison gives both groups' means and SDs (`mean_A`,
   `sd_A`, `mean_B`, `sd_B`: raw values on the subjects of the test), the
   difference (adjusted with covariates), and its effect size `g` with a
-  bootstrap CI: Hedges' g, or with covariates the adjusted difference
+  bias-corrected and accelerated (BCa) bootstrap CI (resamples within
+  each group; `bca_interval`, as MATLAB's `bootci`): Hedges' g, or with
+  covariates the adjusted difference
   over the pooled SD of the raw values (times Hedges' J); `g_unadjusted`,
   the raw values' g, with its CI.
   Correlations: partial correlations (`S.correlation_type`: Pearson, or

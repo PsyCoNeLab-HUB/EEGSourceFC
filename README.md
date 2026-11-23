@@ -137,7 +137,7 @@ are fine, e.g. a BIDS `sub-*/eeg/`). What is accepted:
 |---|---|
 | Files | EEGLAB, EDF, BDF, BrainVision (tested), FIF (read in the usability run of `docs/validation.md`, not in the tests), EGI `.mff` folders (not tested); continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`). EDF+D and BDF+D files (gaps between their data records) stop the run: export them as continuous data with each gap marked by a boundary event |
 | Channels | matched by label (case, `EEG ` prefixes, `-REF` suffixes and T3/T4/T5/T6 = T7/T8/P7/P8 handled); EOG, ECG and other channels left out; recordings may miss different channels; flat channels left out; 16 at least (fewer than 32: a warning). On a cap with other names (an ANT equidistant or EGI cap) the channel sets given by 10-20 names (posterior for the IAF, frontal, frontopolar, temporal) take the electrodes nearest to their positions (`cap_channels.m`) |
-| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content (with wMNE also in three orientations, for its depth weights). A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there: give its own channel file |
+| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content (with wMNE also in three orientations, for its depth weights; a three-orientation file that is not the same forward model as the normal one stops). A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there, in stage 1, the PSD step and the spectral profile alike: give its own channel file |
 | Head model | the ICBM152 template (default), another template (Colin27, ...) or one head per subject from T1 MRIs (CAT12): folders made by `tools/make_anatomy.m` with Brainstorm's processes, `S.anatomy` (`docs/anatomy.md`). The cortex normals are taken as directions: normals not of unit length are normalised, with a warning, for the inverse and for the regions' sign flip |
 | Atlases | `'Desikan_Killiany_68'` (default), a Brainstorm scout file on the ICBM152 `tess_cortex_pial_low` surface, or an atlas of the cortex by name (`'Destrieux'`, `'DKT'`, `'Schaefer_100_17net'`, ...: 22 on the ICBM152). The network features need a region table like `3- Analysis/DK68_networks.csv` (`S.network_table`); without one they are skipped |
 | Rates, lengths | any; `S.core_start` and `S.core_duration` set the stretch of each file analysed; bad segments, flat or missing stretches and the trimmed edges of pieces are then removed from it, so the seconds analysed still differ between recordings (`analysed_s` in `stage1_summary.csv`): compare them between groups |
@@ -212,7 +212,8 @@ the same command redoes only what is missing. Up to date means made by
 the same code and settings from the same files (the content of every
 input file is hashed, the leadfield and the specparam optimiser
 included; not the sidecars and copies next to a recording that no reader
-reads: `.json`, `.tsv`, `.bak`, `.orig`, `.old`, `.tmp`, `~`), with every output asked for (the region time series of
+reads: `.json`, `.tsv`, `.bak`, `.orig`, `.old`, `.tmp`, `~`; BIDS sidecars
+are not read: the rate, labels, units and events are the file's own), with every output asked for (the region time series of
 `S.save_scouts` too); outputs of an earlier version of the code are
 recomputed. Outputs made with other settings are never replaced
 silently: stage 1 stops (other matrices need their own `S.results`), and
@@ -258,9 +259,11 @@ per recording, with:
   `S.min_channels` a warning; `run_all` prints its range);
 - `quantisation_step`: for files of integers (EDF, BDF, BrainVision
   INT_16, or such a file converted to floats without further processing),
-  the step of their values in µV; its rounding is a noise in every
+  the step of their values in µV (the largest of the channels; the log
+  gives the range when they differ); its rounding is a noise in every
   channel, which would otherwise count as signal in a recording cleaned
-  and then saved as EDF;
+  and then saved as EDF; each channel's rounding is measured against its
+  own step;
 - the head model (`anatomy`);
 - `eloreta_iterations`, `eloreta_reldef`: eLORETA's iterations and the
   last relative change of its weights (about 3e-6 after FieldTrip's 21
@@ -338,7 +341,8 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    - `p_bb` = `p_maxT_family` × families / families selected
      (Benjamini–Bogomolov), and `significant` = 1 when `p_bb` ≤ `S.alpha`;
    - `q_fdr`, the FDR q within the family, describes; it decides nothing.
-   Read the effect size `g` (Hedges') and its CI with every p, and each
+   Read the effect size `g` (Hedges') and its CI (bias-corrected and
+   accelerated bootstrap) with every p, and each
    group's mean and SD (`mean_A`, `sd_A`, `mean_B`, `sd_B`). With
    covariates, `diff` is the adjusted difference and `g` its effect size
    (over the pooled SD of the raw values); `g_unadjusted` is the raw
@@ -384,12 +388,13 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.static_matrices` | `{'full'}` | how each measure is estimated: `'full'`, over the whole recording (`{}` = the same); `'window_mean'`, in windows then averaged; or both, each analysed on its own. Short windows bias phase measures upwards, the more so where the rhythm is stronger, and their window mean follows band power more than coupling (`docs/methods.md`, "Whole recording or windows"); `run_statistics` warns once per run when the window mean of wPLI, ciPLV, PLV or PLI is analysed, and band power from stage 2 can then be a covariate |
 | `S.window_cycles` or `S.window_length`, `S.window_overlap`; `S.aec_window`, `S.aec_step` | 6 cycles of the band centre (alpha 0.6 s), `[]`, 0.5; 6 s, 0.5 s | the windows of the window mean (unused without it): phase measures in windows of a number of cycles of each band's centre or of a fixed length in seconds for every band, overlapping by the given fraction; AEC measures in windows of 6 s every 0.5 s (O'Neill et al. 2017) |
 | `S.measure_windows` | none | windows of one measure instead of the common ones, e.g. `struct('wpli', struct('window_length', 2), 'aec_orth', struct('aec_window', 10, 'aec_step', 1))` (phase measures: `window_cycles`, `window_length`, `window_overlap`; AEC: `aec_window`, `aec_step`). Several window settings for one measure: separate runs, each with its own `S.results` |
-| `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows of the window mean, when asked for, fit in every piece; 4 is enough with `'full'` only) |
+| `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows of the window mean, when asked for, fit in every piece, so the whole-recording matrices and the window mean use the same data; 4 keeps more of a recording cut into short pieces with `'full'` only) |
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table; `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns), covariates (text columns become indicators; numeric codes too when listed as categorical) |
 | `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed. Recordings pooled from several datasets or sites: give the dataset or site column to the correlations' covariates too, and pool only datasets with no participant in two of them |
 | `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'wild_bootstrap'` | or `'spearman'` (ranks: for skewed scores); or `'permutation'` (exact when feature and score are independent, but above alpha below about 100 recordings when the spread of a feature changes with the score) |
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
+| `S.group_test` | `'permutation'` | or `'sign_flip'`: the null of every group comparison (feature families, PSD clusters, NBS). Permutations are exact when the groups differ only in their mean, skewed or not; sign flips also when a group is more variable, but only for symmetric values |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |
 | `S.reliability_block`, `S.spectral_profile`, `S.figures` | 10 s, true, true | split halves, spectral profile, figures |
@@ -505,7 +510,15 @@ with 60 channels (the OpenNeuro example; **Tests and validation**).
     at 0.05, 0.007 at 0.01). The family-wise error of a few columns was
     0.07 at 0.05 (10 vs 25), and Freedman–Lane permutations with
     covariates are slightly liberal at strong imbalance (about 0.055 at
-    0.05) (`docs/validation.md`, "Unequal groups").
+    0.05) (`docs/validation.md`, "Unequal groups"). The NBS is more
+    affected: with a group 3 times as variable its family-wise error was
+    0.19 at 0.05 (10 vs 30). `S.group_test = 'sign_flip'` (the
+    residuals times random signs, PALM's `-ise`) holds these near 0.05
+    when the values are symmetric, but rejects too often when they are
+    skewed, as connectivity edges are (NBS with equally variable groups
+    of 10 and 30: 0.12, permutations 0.045), so permutations stay
+    the default (`docs/validation.md`, "Sign flips and permutations under
+    the null").
   - A family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` /
     families; before the tests the log counts the families (at most) and
     says how many permutations they need, with a warning when too few
@@ -585,9 +598,9 @@ the states, which this pipeline does not have; a test whose reference
 wildboottest) is not installed (`docs/validation.md` says where to put
 them); and a few by condition: the leadfield check of the Python route
 when OpenMEEG's programs are installed (FieldTrip's route is then used),
-the leadfield of a new cap (minutes and about 7 GB of memory) unless the
-environment variable `OPENMEEG_PYTHON` names a Python with OpenMEEG's
-package, the head check without Brainstorm's ICBM152 head, and one LCMV check when
+the leadfield of a new cap (minutes and about 7 GB of memory) and the
+check of the shipped tangential gain unless the environment variable
+`OPENMEEG_PYTHON` names a Python with OpenMEEG's package, the head check without Brainstorm's ICBM152 head, and one LCMV check when
 FieldTrip's own limit would keep the same components. The skips are
 listed in the results' `Incomplete` column with the reason.
 

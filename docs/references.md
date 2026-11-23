@@ -85,9 +85,11 @@ Adapted, or used as references in the tests (`tests/test_reference_*.m`):
 - AEC windows of 6 s every 0.5 s (window mean): O'Neill et al. 2017.
 - Individual alpha frequency: Corcoran et al. 2018; IRASA, Wen & Liu
   2016; specparam, Donoghue et al. 2020.
-- Data rank (`connectivity.signal_rank`): the rule of MNE-Python,
-  Gramfort et al. 2013; the rounding of files of integers, a uniform noise
-  of variance q²/12 (Widrow & Kollár 2008).
+- Data rank (`connectivity.signal_rank`, `connectivity.channel_rank`): the rule of MNE-Python,
+  Gramfort et al. 2013 (channels of different steps: whitened by the
+  rounding noise's covariance, as MNE-Python's `compute_whitener`); the
+  rounding of files of integers, a uniform noise of variance q²/12
+  (Widrow & Kollár 2008).
 
 **Stage 2, power spectra**
 - Aperiodic and periodic components (specparam): Donoghue et al. 2020.
@@ -101,13 +103,18 @@ Adapted, or used as references in the tests (`tests/test_reference_*.m`):
 
 **Stage 3, statistics**
 - Permutation tests, z of the Welch t: Winkler et al. 2014; with
-  covariates, Freedman & Lane 1983; the max-statistic over a family:
+  covariates, Freedman & Lane 1983; sign flips (`S.group_test =
+  'sign_flip'`, independent and symmetric errors): Winkler et al. 2014;
+  the max-statistic over a family:
   Westfall & Young 1993; maxima over tests of different degrees of
   freedom: Alberton et al. 2020.
 - Network-based statistic: Zalesky et al. 2010.
 - False discovery rate: Benjamini & Hochberg 1995; over families of
   tests: Benjamini & Bogomolov 2014.
-- Hedges' g: Hedges 1981.
+- Hedges' g: Hedges 1981; its bias-corrected and accelerated (BCa)
+  bootstrap interval: Efron 1987; DiCiccio & Efron 1996 (the formulas of
+  MATLAB's `bootci`), the acceleration over groups resampled separately,
+  Davison & Hinkley 1997.
 - Correlations, a studentised permutation test: DiCiccio & Romano 2017;
   the HC3 standard error: MacKinnon & White 1985; Long & Ervin 2000; the
   wild bootstrap: Davidson & Flachaire 2008; MacKinnon 2013; Roodman et
@@ -147,10 +154,13 @@ Adapted, or used as references in the tests (`tests/test_reference_*.m`):
 - Corcoran AW, Alday PM, Schlesewsky M, Bornkessel-Schlesewsky I (2018). Toward a reliable, automated method of individual alpha frequency (IAF) quantification. *Psychophysiology* 55:e13064. <https://doi.org/10.1111/psyp.13064>
 - Crosse MJ, Foxe JJ, Molholm S (2024). PERMUTOOLS: a MATLAB package for multivariate permutation testing. *arXiv* 2401.09401. <https://doi.org/10.48550/arXiv.2401.09401>
 - Davidson R, Flachaire E (2008). The wild bootstrap, tamed at last. *J Econom* 146:162–169. <https://doi.org/10.1016/j.jeconom.2008.08.003>
+- Davison AC, Hinkley DV (1997). *Bootstrap Methods and their Application*. Cambridge University Press, Cambridge. <https://doi.org/10.1017/CBO9780511802843>
 - Desikan RS, Ségonne F, Fischl B, Quinn BT, Dickerson BC, Blacker D, et al. (2006). An automated labeling system for subdividing the human cerebral cortex on MRI scans into gyral based regions of interest. *NeuroImage* 31:968–980. <https://doi.org/10.1016/j.neuroimage.2006.01.021>
 - DiCiccio CJ, Romano JP (2017). Robust permutation tests for correlation and regression coefficients. *J Am Stat Assoc* 112:1211–1220. <https://doi.org/10.1080/01621459.2016.1202117>
+- DiCiccio TJ, Efron B (1996). Bootstrap confidence intervals. *Stat Sci* 11:189–228. <https://doi.org/10.1214/ss/1032280214>
 - Donoghue T, Haller M, Peterson EJ, Varma P, Sebastian P, Gao R, et al. (2020). Parameterizing neural power spectra into periodic and aperiodic components. *Nat Neurosci* 23:1655–1665. <https://doi.org/10.1038/s41593-020-00744-x>
 - Duprez J, Tabbal J, Hassan M, Modolo J, Kabbara A, Mheich A, et al. (2022). Spatio-temporal dynamics of large-scale electrophysiological networks during cognitive action control in healthy controls and Parkinson's disease patients. *NeuroImage* 258:119331. <https://doi.org/10.1016/j.neuroimage.2022.119331>
+- Efron B (1987). Better bootstrap confidence intervals. *J Am Stat Assoc* 82:171–185. <https://doi.org/10.1080/01621459.1987.10478410>
 - Farahibozorg SR, Henson RN, Hauk O (2018). Adaptive cortical parcellations for source reconstructed EEG/MEG connectomes. *NeuroImage* 169:23–45. <https://doi.org/10.1016/j.neuroimage.2017.09.009>
 - Finn ES, Shen X, Scheinost D, Rosenberg MD, Huang J, Chun MM, et al. (2015). Functional connectome fingerprinting: identifying individuals using patterns of brain connectivity. *Nat Neurosci* 18:1664–1671. <https://doi.org/10.1038/nn.4135>
 - Fischl B (2012). FreeSurfer. *NeuroImage* 62:774–781. <https://doi.org/10.1016/j.neuroimage.2012.01.021>

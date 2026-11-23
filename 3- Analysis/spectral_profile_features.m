@@ -80,8 +80,8 @@ end                                                    % it is, as psd_spectra
 V.code = file_fingerprint(cellfun(@which, {'spectral_profile_features', 'individual_alpha_frequency', ...
     'get_eeg_data', 'get_eeg_montage', 'get_ftElec', 'restingIAF', 'resting_iaf_pieces', 'ft_freqanalysis', 'process_fooof'}, ...
     'UniformOutput', false));                          % process_fooof: specparam
-V.optimiser = 'fminsearch';                            % specparam's optimiser: fmincon with the Optimization Toolbox
-if exist('fmincon') == 2 && license('test', 'Optimization_Toolbox'), V.optimiser = 'fmincon'; end %#ok<EXIST> (the fits differ)
+V.optimiser = 'fminsearch';                            % specparam's optimiser: fmincon when it is on the path,
+if exist('fmincon') == 2, V.optimiser = 'fmincon'; end %#ok<EXIST> as ft_freqanalysis picks it (by exist; the fits differ)
 keys = cell(n, 1);
 todo = false(n, 1);
 for s = 1:n
@@ -152,12 +152,14 @@ end
 
 function r = measure(file, S, ftElec)
 eeg = get_eeg_data(file, S, ftElec.label);
-[X, labels] = get_eeg_montage(eeg.data, eeg.label, ftElec.label, S.channel_subset);
+[X, labels, ~, rep] = get_eeg_montage(eeg.data, eeg.label, ftElec.label, S.channel_subset);
 sd = std(double(X), 0, 2);
 flat = sd <= 1e-6 * median(sd);
 if any(flat) && S.drop_flat_channels
     X = X(~flat, :);  labels = labels(~flat);
 end
+[~, stem] = fileparts(file);
+check_cap_labels(stem, rep.left_out, labels, S.montages{1}, S, 'spectral_profile_features:cap_labels');   % as stage 1
 X = X - mean(X, 1);                                   % average reference, as stage 1
 fs = eeg.srate;
 iaf = individual_alpha_frequency(X, labels, fs, eeg.segments, S.iaf);

@@ -58,9 +58,11 @@ S.boundary_events = {'boundary', 'New Segment'};  % events marking a discontinui
 S.bad_events    = {'bad*'};     % events marking bad data, removed over their duration (case ignored, * = any
                                 % text): MNE's BAD_ annotations in EEGLAB/EDF+/BrainVision files, BrainVision
                                 % 'Bad Interval'; {} = none. FIF annotations are not read (get_eeg_data)
-S.min_segment   = 6;            % s: continuous pieces shorter than this (after trimming) are dropped; 6: the
-                                % AEC windows of the window mean (S.aec_window), when it is asked for, fit in
-                                % every piece kept (4 is enough for the whole recording alone)
+S.min_segment   = 6;            % s: continuous pieces shorter than this (after trimming) are dropped; 6, so
+                                % that the whole-recording matrices and the window mean, when it is asked for
+                                % (its 6 s AEC windows, S.aec_window, fit in every piece kept), are made of the
+                                % same data and a run with both compares like with like; 4 keeps more of a
+                                % recording cut into short pieces when only 'full' is used
 
 %% Montage, head model, atlas, inverse (stage 1)
 % Montage = electrode positions on the ICBM152 head with a leadfield in inputs/:
@@ -212,6 +214,13 @@ S.covariates    = {'age'};      % group comparisons: ANCOVA with these covariate
                                 % text columns become indicators); {} = Welch t
 S.categorical_covariates = {};  % numeric covariates that code categories (e.g. a site coded 1, 2, 3):
                                 % indicators, one per value but the smallest, instead of one straight line
+S.group_test    = 'permutation';   % null of every group comparison (the feature families, the PSD
+                                % clusters, the NBS): 'permutation' (Freedman-Lane: exact when the groups'
+                                % values differ only in their mean, skewed or not; above alpha when a group is
+                                % more variable, most in the NBS) or 'sign_flip' (the residuals of the model
+                                % without the group times random signs, one per subject and draw: PALM's
+                                % -ise; near alpha when the groups differ in spread if the values are
+                                % symmetric, above it when they are skewed; docs/validation.md)
 % Correlations of every feature with clinical scores, in the subjects
 % selected, with covariates partialled out of feature and score. None by
 % default; for example, every column whose name starts with PANSS_, in the

@@ -2,8 +2,8 @@
 
 MATLAB pipeline for resting-state EEG: it estimates the activity of
 cortical regions from the scalp recordings, measures the connectivity
-between every pair of regions in several frequency bands, as the mean
-of short windows (the default) or over the whole recording, and compares groups (and correlates with clinical
+between every pair of regions in several frequency bands, over the whole
+recording (the default) or as the mean of short windows, and compares groups (and correlates with clinical
 scores) on the edges and on the networks' graph metrics.
 
 ![From EEG recordings and a head model to sources in atlas regions, the connectivity of every pair of regions in each band with its network measures, and power spectra, then group differences and correlations](docs/pipeline.svg)

@@ -360,7 +360,8 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    component, with `p_both`, the p to compare with alpha, since both
    directions are tested, and `q_run`, Benjamini–Hochberg over the
    components of every NBS of the run, also in `NBS/components.csv`;
-   exploratory; a file without components gets the column too),
+   exploratory; a file without components gets the column too, and one
+   with components but no `p_both` is left out with a warning),
    `enrichment_full.csv`, the figures.
 5. `static_reliability.csv` (`static_reliability_window_mean.csv` for
    the window mean): features with a split-half `r_sb` below about

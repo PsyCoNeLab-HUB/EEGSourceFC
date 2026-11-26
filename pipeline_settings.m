@@ -201,6 +201,12 @@ S.static_families = {'global', 'networks', 'regions', 'power'};   % feature fami
 %   (edges: the network-based statistic, S.nbs; spectral profile: S.spectral_profile)
 S.network_table = fullfile(S.root, '3- Analysis', 'DK68_networks.csv');   % regions -> networks (Yeo et
                                 % al. 2011, 7 networks) and MNI centroids, for DK-68; '' = none
+S.statistical_analysis = true;  % false: features only, in the statistics and the PSD analysis: every
+                                % family's features written (features_<matrix>.csv; spectral profile:
+                                % features_spectral.csv; PSD: values_*.csv), with the descriptive outputs
+                                % (reliability, group mean matrices, PSD figures), and nothing tested (no
+                                % comparison, correlation, NBS or adjustment over families); the subject
+                                % table still gives the groups. With S.analysis_name, next to the main ones
 S.n_perm        = 10000;        % smallest p 1/(n_perm + 1): a family can be selected only when it is at
                                 % most S.alpha / families (the statistics say how many they have, at the end)
 S.alpha         = 0.05;

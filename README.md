@@ -433,6 +433,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.correlation_type`, `S.correlation_test` | `'pearson'`, `'wild_bootstrap'` | or `'spearman'` (ranks: for skewed scores); or `'permutation'` (exact when feature and score are independent, but above alpha below about 100 recordings when the spread of a feature changes with the score) |
 | `S.static_measures`, `S.static_families` | every measure; global, networks, regions, power | what the statistics analyse |
 | `S.group_test` | `'permutation'` | or `'sign_flip'`: the null of every group comparison (feature families, PSD clusters, NBS). Permutations are exact when the groups differ only in their mean, skewed or not; sign flips also when a group is more variable, but only for symmetric values |
+| `S.statistical_analysis` | `true` | `false`: features only, in the statistics and the PSD analysis. Every recording's features are written (`features_<matrix>.csv`, the spectral profile's `features_spectral.csv`, the PSD's `values_*.csv`) with the descriptive outputs (split-half reliability, group mean matrices, PSD figures), and nothing is tested (no comparison, correlation, NBS or adjustment over families). The subject table still gives the groups; with `S.analysis_name`, next to the main statistics |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |
 | `S.reliability_block`, `S.spectral_profile` | 10 s, true | split halves, spectral profile |
@@ -491,6 +492,20 @@ a warning (`check_settings:not_used`).
   the regions' point spread, the maps of every source's power),
   `psd_log.txt` (`docs/psd.md`).
 - `provenance_*.mat`: settings, toolbox versions and summary of each step.
+
+With `S.statistical_analysis = false` (features only), the statistics and
+the PSD analysis write the features of every recording without testing
+them: `features_<matrix>.csv`, the spectral profile's
+`features_spectral.csv` and the PSD's `values_*.csv`, with
+`static_reliability.csv` and the group mean matrices; no tables of tests,
+`families.csv`, `NBS/` or PSD `Statistical analysis/`, and `summary.csv`
+lists the families with status "features only" (its columns are all text:
+in MATLAB, read it with `readtable(file, 'Delimiter', ',')`). For example,
+next to the main statistics:
+```matlab
+S.statistical_analysis = false;  S.analysis_name = 'features';
+run_full_pipeline(S, 'from', 2)
+```
 
 Outputs made with other settings are never replaced silently: stage 1, the
 PSD analysis and the statistics compare the settings stored with the

@@ -217,7 +217,10 @@ included; not the sidecars and copies next to a recording that no reader
 reads: `.json`, `.tsv`, `.bak`, `.orig`, `.old`, `.tmp`, `~`; BIDS sidecars
 are not read: the rate, labels, units and events are the file's own), with every output asked for (the region time series of
 `S.save_scouts` too); outputs of an earlier version of the code are
-recomputed. Outputs made with other settings are never replaced
+recomputed. A recording recomputed without `S.save_scouts` keeps the
+region time series of an earlier run that belong to its new outputs,
+without writing to them (they keep the record of the code that made
+them), and removes the others. Outputs made with other settings are never replaced
 silently: stage 1 stops (other matrices need their own `S.results`), and
 the power spectra and the statistics stop (`S.analysis_name` writes a
 variant next to them; `S.replace_outputs = true` replaces them). An error

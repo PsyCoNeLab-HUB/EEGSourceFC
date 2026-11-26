@@ -240,6 +240,15 @@ The statistics do not start without a recording with stage 1 outputs. At
 the end it prints the time of each stage, the recordings that failed in
 stage 1 (left out of the statistics), and the files to check (step 5).
 
+Some steps print little while they work. The PSD analysis prints a line
+as each part of its figures is drawn, and one per map of every source
+(`[3/22] vertex_absolute_eloreta_r_<set>_<scale>.png (40 s)`). These 3-D
+figures take much longer on a computer without a graphics card
+(`rendererinfo` says whether MATLAB draws in software). MATLAB's own
+message "IdleTimeout has been reached. Parallel pool ... is shutting
+down" only closes workers that were unused for 30 minutes. The run goes
+on, and a later step starts the pool again.
+
 Stage 1 takes longer with more recordings, bands and measures, the PSD
 analysis and the statistics with more permutations and families; with
 `S.parallel` (the default) the recordings run on up to `S.max_workers`

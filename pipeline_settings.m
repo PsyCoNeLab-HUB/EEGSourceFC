@@ -253,6 +253,11 @@ S.spectral_profile = true;      % family 'spectral', before the others: each rec
 S.figures       = true;         % box and scatter plots of the significant results (drawn for
                                 % p_maxT_family <= alpha, kept when significant over the families), group
                                 % mean matrices, edge statistics and NBS components
+S.figures_within_family = true; % with S.figures: the figures of results significant within their family
+                                % only (p_maxT_family <= alpha, not significant over the families) moved to
+                                % figures/within_family, with a README.txt (exploratory: about alpha x F
+                                % families reach it by chance), in the statistics and the PSD analysis;
+                                % false: removed
 
 %% PSD analysis (stage 2: run_psd_analysis.m, in "2- PSD analysis")
 % Band power of every channel and region, compared between the groups and

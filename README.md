@@ -308,7 +308,9 @@ per recording, with:
    relative and periodic power, the exponent and the alpha frequency are
    the measures to read.
 3. `figures/`: scalp maps of the channels; cortex maps of the regions in
-   six views, and as 3-D `.fig` files to turn with the mouse in MATLAB.
+   six views, and as 3-D `.fig` files to turn with the mouse in MATLAB
+   (and in `figures/within_family/`, what is significant within its
+   family only: exploratory, see below).
 4. `region_power_check.csv`: how much of its sources' power each region's
    signal keeps (the sign-flipped mean of the sources cancels sources of
    opposite phase); `region_point_spread.csv`: how much of each region's
@@ -359,6 +361,12 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    - `p_bb` = `p_maxT_family` × families / families selected
      (Benjamini–Bogomolov), and `significant` = 1 when `p_bb` ≤ `S.alpha`;
    - `q_fdr`, the FDR q within the family, describes; it decides nothing.
+   The figures in `figures/` are those of the significant tests. With
+   `S.figures_within_family` (the default), those of the tests significant
+   within their family only (`p_maxT_family` ≤ `S.alpha`, `significant` 0)
+   are in `figures/within_family/`, with a `README.txt`: when no family
+   has an effect, about `S.alpha` × families reach that by chance, so read
+   them as leads, not results.
    Read the effect size `g` (Hedges') and its CI (bias-corrected and
    accelerated bootstrap) with every p, and each
    group's mean and SD (`mean_A`, `sd_A`, `mean_B`, `sd_B`). With
@@ -418,7 +426,8 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.group_test` | `'permutation'` | or `'sign_flip'`: the null of every group comparison (feature families, PSD clusters, NBS). Permutations are exact when the groups differ only in their mean, skewed or not; sign flips also when a group is more variable, but only for symmetric values |
 | `S.n_perm`, `S.alpha`, `S.seed` | 10000, 0.05, 20261015 | permutations (a family can be selected only when 1/(`S.n_perm` + 1) ≤ `S.alpha` / families: the log says how many a run needs), level, random seed |
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |
-| `S.reliability_block`, `S.spectral_profile`, `S.figures` | 10 s, true, true | split halves, spectral profile, figures |
+| `S.reliability_block`, `S.spectral_profile` | 10 s, true | split halves, spectral profile |
+| `S.figures`, `S.figures_within_family` | on, on | figures of the significant results (statistics, PSD); those significant within their family only (exploratory) in `figures/within_family/`, with a `README.txt`, or (`false`) removed |
 | `S.run_name`, `S.analysis_name`, `S.replace_outputs` | `main`, none, `false` | the folder of the statistics and of the PSD analysis; a variant of the statistics next to the existing ones (`<run>_<name>`); outputs made with other settings are kept and the run stops, naming the settings that differ, unless `S.replace_outputs = true` (stage 1: one `S.results` per configuration of the matrices) |
 | `S.psd` | run, sensor and source levels, 8 bands (delta 1–4 … beta2 20–30 Hz), relative to 1–30 Hz, five measures, 4 s Welch segments, specparam 2–40 Hz, cluster test; `region_spectra` `'signal'`; `vertex_maps` true; `min_r2` `[]` (every fit used) | the PSD analysis (`docs/psd.md`); its statistics use `S.comparisons`, `S.covariates`, `S.correlations`, `S.alpha`, and `S.psd.n_perm` permutations (`[]`, the default: `S.n_perm`); a region's spectrum from its signal or from the mean of its sources' PSDs; maps of every source's power (descriptive); `min_r2` leaves out the fit measures of poor specparam fits |
 

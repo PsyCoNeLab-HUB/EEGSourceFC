@@ -245,9 +245,51 @@ for a = 1:numel(S.groups) - 1
 end
 end
 
-function group_share(S, names, share, name, what, where, id)
+function Q = muscle_index(S, o, L, Q, stems)
+% hf_temporal: log10 of the share of 30-45 Hz in the 1-45 Hz power of the
+% mean spectrum of the temporal channels, per recording (as the spectral
+% profile of stage 4, spectral_profile_summary); muscle activity (EMG)
+% has most of its power above 20 Hz, largest near the temporal muscles
+% (Goncharova et al. 2003; Whitham et al. 2007). Descriptive: a warning
+% when the groups differ in it (rank-sum p < 0.05)
+k = find(strcmp({L.level}, 'sensor'), 1);
+if isempty(k), return; end
+if o.freq_range(1) > 1 || o.freq_range(2) < 45
+    fprintf('Muscle index (hf_temporal): not computed, S.psd.freq_range does not cover 1-45 Hz\n');
+    return
+end
+try
+    elec = get_ftElec(S.montages{1});
+catch
+    elec = [];
+end
+names = {'FT7', 'FT8', 'T7', 'T8', 'TP7', 'TP8', 'FT9', 'FT10', 'T9', 'T10', 'TP9', 'TP10', 'T3', 'T4'};
+[temp, how] = cap_channels(names, L(k).units, elec);
+if isempty(temp)
+    fprintf('Muscle index (hf_temporal): no temporal channel on this cap\n');
+    return
+end
+in = ismember(lower(L(k).units), lower(temp));
+f = L(k).freq(:)';
+hi = f >= 30 & f <= 45;  all_ = f >= 1 & f <= 45;
+v = nan(height(Q), 1);
+for i = 1:numel(L(k).rec)
+    pT = mean(double(reshape(L(k).pow(i, in, :), nnz(in), [])), 1);
+    v(L(k).rec(i)) = log10(sum(pT(hi)) / sum(pT(all_)));
+end
+Q.hf_temporal = v;
+if ~isempty(how), how = [' (by position: ' how ')']; end
+fprintf(['Muscle index (hf_temporal, log10 share of 30-45 Hz in 1-45 Hz at %s%s): median %.2f, ' ...
+    'range %.2f to %.2f\n'], strjoin(temp, ' '), how, median(v, 'omitnan'), min(v), max(v));
+group_share(S, stems, v, 'PSD', 'the muscle index (hf_temporal)', ['recordings.csv: hf_temporal; muscle ' ...
+    'activity raises the power above about 20 Hz (beta, the exponent, relative power) most at the edge of the cap'], ...
+    'psd:muscle_groups', true);
+end
+
+function group_share(S, names, share, name, what, where, id, as_value)
 % a share per recording compared between each two groups (rank-sum test):
-% a warning when p < 0.05
+% a warning when p < 0.05; as_value: values, not shares (medians as they are)
+if nargin < 8, as_value = false; end
 try
     [~, grp] = get_subject_groups(S, names);
 catch
@@ -260,8 +302,13 @@ for a = 1:numel(S.groups) - 1
         if numel(x) < 2 || numel(y) < 2, continue; end
         p = ranksum(x, y);
         if p < 0.05
-            warning(id, '%s: %s and %s differ in %s (medians %.0f%% and %.0f%%, rank-sum p = %.3g; %s)', ...
-                name, S.groups{a}, S.groups{b}, what, 100 * median(x), 100 * median(y), p, where);
+            if as_value
+                med = sprintf('%.2f and %.2f', median(x), median(y));
+            else
+                med = sprintf('%.0f%% and %.0f%%', 100 * median(x), 100 * median(y));
+            end
+            warning(id, '%s: %s and %s differ in %s (medians %s, rank-sum p = %.3g; %s)', ...
+                name, S.groups{a}, S.groups{b}, what, med, p, where);
         end
     end
 end
@@ -369,7 +416,7 @@ for k = 1:numel(names)
     M = struct('absolute', nan(nr, K, nb), 'relative', nan(nr, K, nb), 'periodic', nan(nr, K, nb), ...
         'exponent', nan(nr, K), 'offset', nan(nr, K), 'fit_r2', nan(nr, K), 'alpha_frequency', nan(nr, K), ...
         'alpha_peak', false(nr, K), 'alpha_cog', nan(nr, K), 'edges', nan(nr, nb, 2), ...
-        'n_peaks', nan(nr, K), 'peaks_at_limit', false(nr, K));
+        'n_peaks', nan(nr, K), 'peaks_at_limit', false(nr, K), 'fit_excluded', false(nr, K));
     left = false(nr, nb);                            % bands not computed (psd_measures, left_out)
     chk = [];                                        % the regions: both spectra's measures (psd_region_check)
     if strcmp(lev{k}, 'source')
@@ -407,7 +454,8 @@ for k = 1:numel(names)
         pow(i, :, :) = P;
         flat(i, :, :) = log10(P) - fit.ap;
         for f = {'absolute', 'relative', 'periodic'}, M.(f{1})(i, :, :) = m.(f{1}); end
-        for f = {'exponent', 'offset', 'alpha_frequency', 'alpha_peak', 'alpha_cog', 'n_peaks', 'peaks_at_limit'}
+        for f = {'exponent', 'offset', 'alpha_frequency', 'alpha_peak', 'alpha_cog', 'n_peaks', 'peaks_at_limit', ...
+                'fit_excluded'}
             M.(f{1})(i, :) = m.(f{1});
         end
         M.fit_r2(i, :) = m.fit_r2;
@@ -421,6 +469,10 @@ for k = 1:numel(names)
     fprintf(['%s: %d recordings, %d %s; median specparam R^2 %.3f, below 0.9 in %.0f%% of the fits, ' ...
         'the most peaks (3) in %.0f%%\n'], names{k}, nr, K, unit_word(lev{k}), median(M.fit_r2(:), 'omitnan'), ...
         100 * mean(M.fit_r2(~isnan(M.fit_r2)) < 0.9), 100 * mean(M.peaks_at_limit(~isnan(M.fit_r2))));
+    if ~isempty(o.min_r2)
+        fprintf('%s: %.0f%% of the fits below R^2 = %g left out (their exponent, offset, periodic power, alpha frequency)\n', ...
+            names{k}, 100 * mean(M.fit_excluded(~isnan(M.fit_r2))), o.min_r2);
+    end
 end
 if isempty(L), error('psd:none', 'No recording has spectra (see the messages above)'); end
 end
@@ -490,10 +542,20 @@ for k = 1:numel(L)                                   % fit quality, alpha peaks,
     Q.(['fit_r2_low_' L(k).name]) = w;
     w = nan(n, 1);  w(L(k).rec) = sum(L(k).M.peaks_at_limit, 2) ./ sum(~isnan(L(k).M.fit_r2), 2);
     Q.(['peaks_at_limit_' L(k).name]) = w;
+    if isempty(o.min_r2)
+        tested = 'their exponent, offset, periodic power and alpha frequency are tested whatever the fit';
+    else                                             % S.psd.min_r2: the poor fits left out, counted
+        w = nan(n, 1);  w(L(k).rec) = sum(L(k).M.fit_excluded, 2) ./ sum(~isnan(L(k).M.fit_r2), 2);
+        Q.(['fit_excluded_' L(k).name]) = w;
+        tested = sprintf(['fits below R^2 = %g left out (S.psd.min_r2; recordings.csv: fit_excluded_%s), ' ...
+            'so groups with poorer fits lose more values'], o.min_r2, L(k).name);
+        group_share(S, stems, w, L(k).name, sprintf(['the share of its %s whose fit measures are left out ' ...
+            '(specparam R^2 below S.psd.min_r2 = %g)'], unit_word(L(k).level), o.min_r2), ...
+            ['recordings.csv: fit_excluded_' L(k).name], 'psd:fit_excluded_groups');
+    end
     group_share(S, stems, Q.(['fit_r2_low_' L(k).name]), L(k).name, ...
         sprintf('the share of its %s whose specparam R^2 is below 0.9', unit_word(L(k).level)), ...
-        ['recordings.csv: fit_r2_low_' L(k).name '; their exponent, offset, periodic power and alpha ' ...
-        'frequency are tested whatever the fit'], 'psd:fit_groups');
+        ['recordings.csv: fit_r2_low_' L(k).name '; ' tested], 'psd:fit_groups');
     Q.(['alpha_peak_share_' L(k).name]) = a;
     Q.(['rising_' L(k).name]) = u;
     if any(u > 0)
@@ -502,6 +564,7 @@ for k = 1:numel(L)                                   % fit quality, alpha peaks,
             L(k).name, sum(u, 'omitnan'), unit_word(L(k).level), nnz(u > 0), L(k).name);
     end
 end
+Q = muscle_index(S, o, L, Q, stems);
 % who is lost, per group: recordings without an IAF (bands anchored on it
 % NaN), and the channels or regions without an alpha peak (alpha_frequency
 % then NaN there: a selected sample, which can differ between groups)

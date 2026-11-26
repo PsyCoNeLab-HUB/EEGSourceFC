@@ -156,6 +156,8 @@ S.window_length  = [];          % ... or a fixed length in s for every band (e.g
 S.window_overlap = 0.5;         % overlap of the phase windows (0.5 = 50%)
 S.aec_window     = 6;           % s: windows of the AEC measures (window mean only; O'Neill et al. 2017) ...
 S.aec_step       = 0.5;         % s: ... starting every 0.5 s
+S.aec_orth_regression = 'recording';   % aec_orth's leakage regression for its windows: over the recording, or
+                                % 'window' (each window's own, as ROInets' orthogonalisation of the window: less leakage left)
 S.measure_windows = struct();   % windows of one measure instead of the common ones above, e.g.
                                 % struct('wpli', struct('window_length', 2), 'aec_orth', struct('aec_window', 10, 'aec_step', 1));
                                 % phase measures: window_cycles, window_length, window_overlap; AEC: aec_window, aec_step.
@@ -270,7 +272,7 @@ S.psd = struct( ...
                     'fmin', {1, 4, 7, 7, 10, 13, 13, 20}, 'fmax', {4, 7, 13, 10, 13, 30, 20, 30}), ...
     'total', [1 30], ...            % Hz: relative power = % of the power in this range
     'measures', {{'absolute', 'relative', 'periodic', 'aperiodic', 'alpha_frequency'}}, ...
-    'segment', 4, 'overlap', 0.5, ...   % Welch: 4 s Hann segments (0.25 Hz resolution), 50% overlap
+    'segment', 4, 'overlap', 0.5, ...   % Welch: 4 s Hann segments (bins 0.25 Hz apart; main lobe ± 0.5 Hz), 50% overlap
     'freq_range', [1 45], ...       % Hz: the spectra
     'fit_range', [2 40], ...        % Hz: the specparam fit (aperiodic 'fixed', as the spectral profile above)
     'power_line', '50', ...         % the mains: '50', '60' or 'none'; the fit leaves out 1-3 times it +/- 2 Hz
@@ -282,6 +284,9 @@ S.psd = struct( ...
     ...                             % region_power_check.csv compares the two
     'vertex_maps', true, ...        % maps of every source's band power (descriptive, not tested; the
     ...                             % shipped or one common head only)
+    'min_r2', [], ...               % [] = every specparam fit used; e.g. 0.8: the exponent, offset, periodic power
+    ...                             % and alpha frequency of a channel or region whose fit has a lower R^2 are
+    ...                             % left out (NaN; recordings.csv: fit_excluded_<level>)
     'cluster', struct('run', true, 'alpha', 0.05), ...   % cluster test over neighbouring channels and regions
     'n_perm', []);                  % permutations of its statistics ([] = S.n_perm)
                                     % Cluster test: cluster-forming threshold two-sided p < 0.05 of each one's t.

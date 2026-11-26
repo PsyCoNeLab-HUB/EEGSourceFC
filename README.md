@@ -49,7 +49,8 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
   then run in parallel, with the same results). Tested on macOS (Apple
   silicon) with R2026a, and by the GitHub workflow
   (`.github/workflows/tests.yml`) on Linux, Windows and macOS with R2024b,
-  the oldest release supported, and the latest.
+  the oldest release supported, and the latest; a test skipped there for
+  an unexpected reason fails the workflow (`docs/validation.md`).
 - The Optimization Toolbox is optional: with it, specparam (the PSD
   analysis and the spectral profile of the statistics) fits its peaks with
   `fmincon`, without it with `fminsearch`; the fits differ, and the
@@ -137,7 +138,7 @@ are fine, e.g. a BIDS `sub-*/eeg/`). What is accepted:
 |---|---|
 | Files | EEGLAB, EDF, BDF, BrainVision (tested), FIF (read in the usability run of `docs/validation.md`, not in the tests), EGI `.mff` folders (not tested); continuous or epoched; converted to µV. One recording per subject ID (BIDS sessions: an ID pattern with the session). Events of bad data (`S.bad_events`, MNE's `BAD_` annotations) are removed; boundary events (EEGLAB `boundary`, BrainVision `New Segment`) and stretches of NaN cut a recording into pieces, filtered separately; a piece that keeps less than 6 s after removing its edges (1 s, or the filter's transient: 1.8 s in delta and theta) is dropped, so pieces under 8 s (9.6 s in delta and theta); a band in which a recording keeps no piece is left out for that recording (`bands_skipped`). EDF+D and BDF+D files (gaps between their data records) stop the run: export them as continuous data with each gap marked by a boundary event |
 | Channels | matched by label (case, `EEG ` prefixes, `-REF` suffixes and T3/T4/T5/T6 = T7/T8/P7/P8 handled); EOG, ECG and other channels left out; recordings may miss different channels; flat channels left out; 16 at least (fewer than 32: a warning). On a cap with other names (an ANT equidistant or EGI cap) the channel sets given by 10-20 names (posterior for the IAF, frontal, frontopolar, temporal) take the electrodes nearest to their positions (`cap_channels.m`) |
-| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG; the positions and the sign of the gain are checked, also for caps without 10-20 labels) and kept with the results, named by the cap's content (with wMNE also in three orientations, for its depth weights; a three-orientation file that is not the same forward model as the normal one stops). A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there, in stage 1, the PSD step and the spectral profile alike: give its own channel file |
+| Caps | `'ASA_10-05_343'` (any 10-20/10-10/10-05 labels; the default), `'EEGLAB_61'` (a 61-channel ANT Waveguard cap: EEGLAB channel file; positions corrected: `docs/anatomy.md`), or a file: a Brainstorm `channel_*.mat` or a CSV `label,x,y,z` in metres on the ICBM152 head, whose leadfield is computed once (OpenMEEG, through FieldTrip or OpenMEEG's Python package; either way, positions that do not fit the head (mm or cm, off the scalp, a rotated cap) and a leadfield of the wrong sign or place stop the run before it is used, also for caps without 10-20 labels) and kept with the results, named by the cap's content (with wMNE also in three orientations, for its depth weights; a three-orientation file that is not the same forward model as the normal one stops). A recording whose labels are mostly of another system (BioSemi A1–H32, EGI E1…, numbers) stops with `'ASA_10-05_343'` rather than place its few 10-20 namesakes there, in stage 1, the PSD step and the spectral profile alike: give its own channel file |
 | Head model | the ICBM152 template (default), another template (Colin27, ...) or one head per subject from T1 MRIs (CAT12): folders made by `tools/make_anatomy.m` with Brainstorm's processes, `S.anatomy` (`docs/anatomy.md`). The cortex normals are taken as directions: normals not of unit length are normalised, with a warning, for the inverse and for the regions' sign flip |
 | Atlases | `'Desikan_Killiany_68'` (default), a Brainstorm scout file on the ICBM152 `tess_cortex_pial_low` surface, or an atlas of the cortex by name (`'Destrieux'`, `'DKT'`, `'Schaefer_100_17net'`, ...: 22 on the ICBM152). The network features need a region table like `3- Analysis/DK68_networks.csv` (`S.network_table`); without one they are skipped |
 | Rates, lengths | any; `S.core_start` and `S.core_duration` set the stretch of each file analysed; bad segments, flat or missing stretches and the trimmed edges of pieces are then removed from it, so the seconds analysed still differ between recordings (`analysed_s` in `stage1_summary.csv`): compare them between groups |
@@ -162,8 +163,9 @@ they enter as one linear covariate.
 has a working default; the fields marked EDIT describe a study. Write a
 small function that starts from it and changes what differs, e.g.
 `settings_mystudy.m`, saved in a folder of your own on the MATLAB path
-(not this folder: every `.m` file at its top counts in the code
-fingerprint that the statistics record):
+(kept apart from the pipeline, so that an update replaces the pipeline's
+folder without it; the code fingerprint that the statistics record counts
+only the pipeline's own files):
 
 ```matlab
 function S = settings_mystudy()
@@ -237,7 +239,12 @@ workers. Each worker held up to about 6.3 GB (resident memory, measured
 with 60 channels, 300 s at 1000 Hz, 15,002 sources, 68 regions and six
 bands, in stage 1), so `S.max_workers` × 6.3 GB, plus the MATLAB client
 (up to about 4 GB), should fit in the free memory (about 13 workers on
-96 GB).
+96 GB); stage 1 starts no more workers than the free memory holds at
+about 5.5 GB each, and says so. The windows of a recording (window mean
+only) take windows × regions² × 8 bytes per measure while computed (fine
+atlases on long recordings: 360 regions over an hour need about 7 GB for
+the 6 s AEC windows alone); stage 1 warns (`connectivity:memory`) when
+they exceed half the free memory.
 
 Each stage can also be run on its own, so that its outputs can be checked
 before the next one: `S = setup_toolboxes(settings_mystudy());` then
@@ -273,7 +280,10 @@ per recording, with:
 *Stage 2 (power spectra).* In `results/PSD/<S.run_name>/`:
 1. `recordings.csv`: every recording should be `ok`, with a specparam fit
    R² above about 0.9 (`fit_r2_low_<level>`: the share of its fits below
-   0.9, which are tested all the same); `used_share`, the share of the
+   0.9, which are tested all the same unless `S.psd.min_r2` leaves them
+   out, `fit_excluded_<level>`); `hf_temporal`, the muscle index (a
+   warning when the groups differ in it: beta power and the exponent may
+   then be muscle); `used_share`, the share of the
    analysed seconds inside the Welch segments (pieces shorter than
    `S.psd.segment` are not used; a warning below half); the log names channels missing in some recordings
    (left out); `line_hz` and `line_ratio` name a narrow line (mains or
@@ -377,7 +387,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 |---|---|---|
 | `S.data`, `S.file_pattern`, `S.id_regexp` | `../Datasets`, `*.set`, `*.edf`, `*.bdf`, `*.vhdr` | the recordings and how the subject ID is read from a file name |
 | `S.srate`, `S.resample` | `[]`, `[]` | expected rate (checked), resampling |
-| `S.core_start`, `S.core_duration` | 0, `[]` | the analysed stretch (s); `[]` = whole recording |
+| `S.core_start`, `S.core_duration` | 0, `[]` | the analysed stretch (s); `[]` = whole recording. A continuous file is read from that stretch only, with 1 s more on each side, so a long file is not held whole in memory |
 | `S.montages`, `S.atlases`, `S.inv` | `ASA_10-05_343`, `Desikan_Killiany_68`, `eloreta` | cap, atlas, inverse method(s) (`eloreta`, `lcmv`, `wmne`); the statistics analyse the first cap and atlas |
 | `S.eloreta_lambda`, `S.lcmv_lambda`, `S.wmne` | 0.05, `'5%'`, SNR 3 | regularisation (eLORETA's is relative; a lower wMNE SNR regularises more); give each value its own `S.results` |
 | `S.lcmv_kappa` | `[]` | LCMV only: `[]` inverts the regularised covariance as FieldTrip does (every component above its tolerance); `'rank'` keeps only the components within the data rank, as MNE-Python's beamformers (for data with fewer independent signals than channels: ICA-cleaned or interpolated); or a number of components. With fixed orientations (the default) it changes only each source's scale, so the connectivity hardly changes (region matrices with and without `'rank'`: r ≥ 0.9998 in a test); it matters with free orientations |
@@ -390,6 +400,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.static_matrices` | `{'full'}` | how each measure is estimated: `'full'`, over the whole recording (`{}` = the same); `'window_mean'`, in windows then averaged; or both, each analysed on its own. Short windows bias phase measures upwards, the more so where the rhythm is stronger, and their window mean follows band power more than coupling (`docs/methods.md`, "Whole recording or windows"); `run_statistics` warns once per run when the window mean of wPLI, ciPLV, PLV or PLI is analysed, and band power from stage 2 can then be a covariate |
 | `S.window_cycles` or `S.window_length`, `S.window_overlap`; `S.aec_window`, `S.aec_step` | 6 cycles of the band centre (alpha 0.6 s), `[]`, 0.5; 6 s, 0.5 s | the windows of the window mean (unused without it): phase measures in windows of a number of cycles of each band's centre or of a fixed length in seconds for every band, overlapping by the given fraction; AEC measures in windows of 6 s every 0.5 s (O'Neill et al. 2017) |
 | `S.measure_windows` | none | windows of one measure instead of the common ones, e.g. `struct('wpli', struct('window_length', 2), 'aec_orth', struct('aec_window', 10, 'aec_step', 1))` (phase measures: `window_cycles`, `window_length`, `window_overlap`; AEC: `aec_window`, `aec_step`). Several window settings for one measure: separate runs, each with its own `S.results` |
+| `S.aec_orth_regression` | `'recording'` | the leakage regression of aec_orth's windows (window mean only): over the recording, or `'window'` (each window's own, as ROInets' orthogonalisation of the window; leaves less leakage in the windows when the seed signal holds noise) |
 | `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows of the window mean, when asked for, fit in every piece, so the whole-recording matrices and the window mean use the same data; 4 keeps more of a recording cut into short pieces with `'full'` only) |
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table; `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns), covariates (text columns become indicators; numeric codes too when listed as categorical) |
@@ -401,7 +412,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.nbs`, `S.enrichment` | threshold 3.1, 5000 permutations, extent; 10000 | network-based statistic, network enrichment |
 | `S.reliability_block`, `S.spectral_profile`, `S.figures` | 10 s, true, true | split halves, spectral profile, figures |
 | `S.run_name`, `S.analysis_name`, `S.replace_outputs` | `main`, none, `false` | the folder of the statistics and of the PSD analysis; a variant of the statistics next to the existing ones (`<run>_<name>`); outputs made with other settings are kept and the run stops, naming the settings that differ, unless `S.replace_outputs = true` (stage 1: one `S.results` per configuration of the matrices) |
-| `S.psd` | run, sensor and source levels, 8 bands (delta 1–4 … beta2 20–30 Hz), relative to 1–30 Hz, five measures, 4 s Welch segments, specparam 2–40 Hz, cluster test; `region_spectra` `'signal'`; `vertex_maps` true | the PSD analysis (`docs/psd.md`); its statistics use `S.comparisons`, `S.covariates`, `S.correlations`, `S.alpha`, and `S.psd.n_perm` permutations (`[]`, the default: `S.n_perm`); a region's spectrum from its signal or from the mean of its sources' PSDs; maps of every source's power (descriptive) |
+| `S.psd` | run, sensor and source levels, 8 bands (delta 1–4 … beta2 20–30 Hz), relative to 1–30 Hz, five measures, 4 s Welch segments, specparam 2–40 Hz, cluster test; `region_spectra` `'signal'`; `vertex_maps` true; `min_r2` `[]` (every fit used) | the PSD analysis (`docs/psd.md`); its statistics use `S.comparisons`, `S.covariates`, `S.correlations`, `S.alpha`, and `S.psd.n_perm` permutations (`[]`, the default: `S.n_perm`); a region's spectrum from its signal or from the mean of its sources' PSDs; maps of every source's power (descriptive); `min_r2` leaves out the fit measures of poor specparam fits |
 
 Settings of the network states (and of the windows, when the window mean
 is not asked for, as by default) are not used here; one set to a non-default value gives

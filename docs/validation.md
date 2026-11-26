@@ -103,7 +103,9 @@ model.
 - `test_reference_connectivity`: PLV, ciPLV, wPLI, PLI (whole recording
   and windows) against Brainstorm's `process_plv1n`, AEC against
   Brainstorm's `bst_henv` and FieldTrip's `amplcorr`, the leakage-corrected
-  AEC against ROInets (equal to 7 × 10⁻¹⁴). dwPLI (computed by FieldTrip,
+  AEC against ROInets (equal to 7 × 10⁻¹⁴; with
+  `S.aec_orth_regression = 'window'`, each window against ROInets'
+  `householder_orthogonalise` of its samples). dwPLI (computed by FieldTrip,
   epochs of 6 cycles of the band centre as trials: `ft_freqanalysis`
   mtmfft with a Hanning taper, `ft_connectivity_wpli` with `debias`, the
   mean over the band's Fourier frequencies) against FieldTrip's own entry
@@ -177,9 +179,19 @@ computes the leadfield of a new cap (`test_anatomy/test_leadfield_of_a_new_cap`:
 `tools/build_leadfield_openmeeg.py`, must give the shipped cap's leadfield
 at these positions; elsewhere only with the environment variable
 `OPENMEEG_PYTHON` naming a Python with OpenMEEG's package: minutes and
-about 7 GB of memory). Three tests are skipped by design, since they need the brain network
+about 7 GB of memory) and, with Brainstorm's ICBM152 template downloaded
+from Brainstorm's site (not in its git copy; the step may fail without
+stopping the job, the test is then skipped),
+`test_anatomy/test_make_anatomy_template`. Three tests are skipped by design, since they need the brain network
 states: the windowed stage 2 of `test_static_integration`, and the
 duration and adjusted Rand index checks of `test_reference_statistics`.
+On GitHub, a skip is not a pass: after the suite, `tools/check_test_skips`
+lists every skipped test with its reason and stops the job when a reason
+is not one of those it expects there (the references in the table above,
+which the workflow does not install, the tests of the states, and the
+checks that depend on the computer). A test that stops running because a
+toolbox is no longer found, or because Brainstorm cannot start headless
+on the runner, then fails the job.
 Run one MATLAB release at a time on one machine: `test_static_integration`
 writes to `tempdir/static_test_results`, which the run that finishes first
 deletes.

@@ -99,7 +99,8 @@ model.
   converged; the PSD analysis with little data in its segments, a share
   of data used or of poor fits that differs between the groups, a fit
   range above the sampling rate allows; negative amplitude-correlation
-  edges; a toolbox without a licence.
+  edges; a toolbox without a licence; Brainstorm's own specparam
+  (`process_fooof`) before FieldTrip's copy on the path.
 - `test_reference_connectivity`: PLV, ciPLV, wPLI, PLI (whole recording
   and windows) against Brainstorm's `process_plv1n`, AEC against
   Brainstorm's `bst_henv` and FieldTrip's `amplcorr`, the leakage-corrected

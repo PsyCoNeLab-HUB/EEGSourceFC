@@ -98,7 +98,12 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
    you already have can be used instead: on the MATLAB path, or in
    `S.toolbox_paths` (fields `fieldtrip`, `brainstorm`, `restingiaf`: each
    toolbox's root folder, e.g. `S.toolbox_paths.brainstorm =
-   '/apps/brainstorm3'`).
+   '/apps/brainstorm3'`). Brainstorm's whole folder must not be on the
+   MATLAB path while the pipeline runs (Brainstorm started in that
+   session, or its folders in the saved path): its own `process_fooof`
+   would replace FieldTrip's copy, which the spectral fits use, and every
+   fit would fail. `setup_toolboxes` stops when it finds it, with the
+   remedy. The pipeline adds the two Brainstorm folders it uses itself.
 3. **Check.** In MATLAB, from this folder:
    ```matlab
    addpath(pwd);  S = setup_toolboxes(pipeline_settings());

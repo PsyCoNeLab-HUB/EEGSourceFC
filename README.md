@@ -704,8 +704,9 @@ repository"):
 > <https://github.com/PsyCoNeLab-HUB/EEGSourceFC>
 
 Please also cite:
-- the code it was built from: var-EEG-FC (Allouch et al. 2023) for
-  stage 1, and dynCogPD (Duprez et al. 2022);
+- the code it was built from: [var-EEG-FC](https://github.com/sahar-allouch/var-EEG-FC)
+  (Allouch et al. 2023) for stage 1, and [dynCogPD](https://github.com/judytabbal/dynCogPD)
+  (Duprez et al. 2022; [Joan Duprez's fork](https://github.com/jduprez/dynCogPD));
 - the toolboxes it calls: FieldTrip, Brainstorm, OpenMEEG, NBS,
   restingIAF, ROInets;
 - the methods you report: the inverse solution, the connectivity measure,

@@ -59,6 +59,10 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
 - On Windows, FieldTrip's compiled (MEX) files need Microsoft's Visual
   C++ 2010 Redistributable (x64); `setup_toolboxes` stops with this
   remedy when it is missing.
+- On Windows a path holds at most 259 characters. The outputs lie up to
+  about 180 characters below `S.results` (figures named after long
+  correlation sets and features): keep `S.results` short (for example
+  `C:\eeg`).
 - Three toolboxes (versions tested):
 
 | Toolbox | Used for |
@@ -700,7 +704,7 @@ Cite EEGSourceFC as given in `CITATION.cff` (on GitHub: "Cite this
 repository"):
 
 > Aubonnet R (2026). *EEGSourceFC: static EEG source connectivity and power
-> spectra.* Version 1.4.0, MATLAB software.
+> spectra.* Version 1.4.1, MATLAB software.
 > <https://github.com/PsyCoNeLab-HUB/EEGSourceFC>
 
 Please also cite:

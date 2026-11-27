@@ -310,7 +310,11 @@ about 5.5 GB each, and says so. The windows of a recording (window mean
 only) take windows × regions² × 8 bytes per measure while computed (fine
 atlases on long recordings: 360 regions over an hour need about 7 GB for
 the 6 s AEC windows alone); stage 1 warns (`connectivity:memory`) when
-they exceed half the free memory.
+they exceed half the free memory. The statistics keep every test's
+statistic in each permutation for the step-down max-T of its family: 8
+bytes × permutations × the family's tests, e.g. about 0.3 GB for 50,000
+permutations × 68 regions × 12 scores (a correlation set of the PSD
+analysis), about 2 GB at 400 regions.
 
 Each stage can also be run on its own, so that its outputs can be checked
 before the next one: `S = setup_toolboxes(settings_mystudy());` then
@@ -412,8 +416,10 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
    `static_regions_full_*`, `static_power_*` (with
    `S.static_matrices = {'window_mean'}`: `window_mean` instead of `full`). A family is one band, measure and feature family with
    one comparison or correlation set. In each table:
-   - `p_maxT_family` is the test's family-wise p over its family (its
-     statistic against the family's largest in each permutation);
+   - `p_maxT_family` is the test's family-wise p over its family
+     (step-down max-T: the strongest test against the family's largest
+     statistic in each permutation, each next one against the largest of
+     the tests not stronger than it);
    - `family_p` tests the family as a whole; the families of the run are
      selected on it (Benjamini–Hochberg: `family_selected`);
    - `p_bb` = `p_maxT_family` × families / families selected

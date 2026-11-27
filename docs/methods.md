@@ -349,7 +349,9 @@ For every band, inverse method and measure of `S.static_measures`
   feature family × comparison or correlation set. Its tests run on the
   same permutations, and the family's largest statistic is compared with
   the largest of each permutation (max-statistic, Westfall–Young):
-  `family_p` (the family as a whole) and `p_maxT_family` (each test).
+  `family_p` (the family as a whole) and `p_maxT_family` (each test,
+  step-down: the strongest test against the largest of each permutation,
+  each next one against the largest over the tests not stronger than it).
   Families are selected by Benjamini–Hochberg over `family_p`, all the
   families of the run together, every band included (`families.csv`); a
   test of a selected family is significant when `p_bb` = `p_maxT_family`

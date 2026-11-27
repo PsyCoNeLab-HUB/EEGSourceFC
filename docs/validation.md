@@ -633,8 +633,18 @@ same permutations, and each enters as a |z| (a Welch t or G turned into z
 on its own degrees of freedom, the t of a partial r likewise), so that
 tests of different N weigh the same. The family's largest |z| is compared
 with the largest of each permutation (Westfall & Young 1993): `family_p`,
-the family as a whole, and `p_maxT_family`, each test against the
-family's maximum. The families are selected by Benjamini–Hochberg over
+the family as a whole. `p_maxT_family` is each test's step-down max-T p
+(`stepdown_maxT.m`; Westfall & Young 1993; Ge et al. 2003): the strongest
+test against the family's maximum in each permutation (its p is
+`family_p`), each next one against the maximum over the tests not
+stronger than it, the p-values kept in the order of the |z|. It controls
+the family-wise error as the single-step test does (each test against the
+family's maximum: the pipeline's `p_maxT_family` before 1.5.0, and
+PERMUTOOLS' and PALM's correction), with p-values equal or smaller: it is
+the closed testing (Marcus et al. 1976) of the max-T tests of every subset
+of the family, which `test_reference_statistics` checks by enumerating the
+subsets. `p_maxT`, over the channels or regions of one feature, is the
+step-down over that feature's tests. The families are selected by Benjamini–Hochberg over
 `family_p`, and a test of a selected family is significant when `p_bb` =
 `p_maxT_family` × F / R ≤ alpha (Benjamini & Bogomolov 2014). A selected
 family has at least one significant test, and both p-values reach
@@ -648,7 +658,9 @@ them either.
 
 Checks: against PERMUTOOLS (Crosse et al. 2024, `permuttest2`, max
 correction; 5 datasets, 19,999 permutations: family p equal within Monte
-Carlo error, the tests' p-values correlated r ≥ 0.9999). Under the null
+Carlo error, the tests' single-step p-values correlated r ≥ 0.9999; the
+step-down `p_maxT_family` never above them, below for 93 of the 100
+tests). Under the null
 (1,000 simulated studies each): group comparison of 20 against 30
 subjects, the smaller group twice as variable, age as covariate, 10%
 missing values in one feature: family p ≤ 0.05 in 4.4% (≤ 0.01 in 1.0%);
@@ -674,6 +686,7 @@ them:
 | Region neighbours | Brainstorm's vertex adjacency of the cortex (`VertConn`, `tess_vertconn`) | read (`psd_adjacency.m`) | the same pairs as the cortex triangles (`test_psd`) |
 | Cluster test | FieldTrip `clusterstat` (commit 0beabe6) as `ft_statistics_montecarlo` calls it: `maxsum`, parametric threshold per column, `correcttail = 'prob'` (Maris & Oostenveld 2007) | adapted to take every permutation at once (`cluster_perm_test.m`); FieldTrip's own loop is 3.5 times slower | the same clusters, masses and p as FieldTrip's `clusterstat` on 3 maps × 3,000 permutations (`test_psd`); null below |
 | Family max-statistic | PERMUTOOLS `permuttest2` max correction (Crosse et al. 2024; lines 208–221), FieldTrip `correctm = 'max'` (Westfall & Young 1993) | adapted to tests of different N, covariates and missing values on shared permutations (`permu_ttest_permu_corr_BNS.m`) | against `permuttest2` (above) |
+| Step-down max-T (`p_maxT`, `p_maxT_family`) | Westfall & Young 1993; Ge et al. 2003 (the step-down maxT procedure) | `stepdown_maxT.m`, on the same permutations | equal to the closed testing of the max-T tests of every subset (Marcus et al. 1976), enumerated; its smallest p equal to the single-step p, which equals PERMUTOOLS' and PALM's (`test_reference_statistics`) |
 | t to z before the maximum | PALM `palm_gtoz` (Winkler et al. 2014), as for maxima over contrasts (Alberton et al. 2020) | its formula (`t_to_z.m`) | equal to `palm_gtoz` (`test_reference_statistics`) |
 | Group test statistic and its df, z per permutation | PALM's v statistic with variance groups (`fastv`, `-vg`, `-twotail`; Winkler et al. 2014) | adapted (`welch_G.m`, `perm_ancova_maxT.m`): the same statistic, df and z, on the pipeline's shared permutations | against PALM itself (below) |
 | Benjamini–Hochberg | Benjamini & Hochberg 1995; MATLAB `mafdr(p, 'BHFDR', true)` | `fdr_bh.m` | equal to `mafdr` (`test_static_decisions`) |

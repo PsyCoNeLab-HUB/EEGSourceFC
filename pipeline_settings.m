@@ -178,6 +178,15 @@ S.subs_info     = fullfile(S.data, 'participants.tsv');   % EDIT: subject table,
 S.id_column     = 'participant_id';  % EDIT: column of the subject IDs (as S.id_regexp gives them)
 S.group_column  = 'group';      % EDIT: column of the groups; '' = group from the start of the subject ID
 S.groups        = {'control', 'patient'};   % EDIT: values of that column, reference group first
+S.id_fields     = '';           % columns read from the file names, as named tokens of a regular expression,
+                                % e.g. '(?<subject>sub-\d+)_ses-(?<time>T\d)' gives the columns subject and
+                                % time (all-number tokens become numbers), added to the table (those it
+                                % lacks); with S.subs_info = '' they make the table: no subject table needed
+                                % (the groups from the start of the IDs, or from a token named
+                                % S.group_column; S.groups = {} puts every recording in one group)
+S.exchangeability_blocks = '';  % column of the blocks (site, dataset) within which the recordings are
+                                % permuted, each group x block with its own variance (PALM's -eb, -vg);
+                                % '' = none
 
 %% Statistics (run_statistics: static_analysis.m for every band and measure)
 S.run_name      = 'main';       % outputs in results/Statistics/<run_name>/ and results/PSD/<run_name>/
@@ -218,6 +227,19 @@ S.comparisons   = struct('name', {'patient - control'}, ...
     'A', {{'group', '==', 'patient'}}, 'B', {{'group', '==', 'control'}});
 %   a subgroup is a further condition, e.g. medicated patients against controls:
 %   'medicated - control': A = {'group','==','patient'; 'dose','>',0}, B = {'group','==','control'}
+%   paired (two recordings of each subject, e.g. sessions): pair_by names the
+%   column of the subject, A and B the two recordings; the differences A - B
+%   are tested by sign flips (exact; every sign pattern with few subjects),
+%   g_av and d_z as effect sizes; S.covariates do not apply, the comparison's
+%   own .covariates do (none by default; one that changes between the two
+%   recordings enters as its change):
+%     struct('name', 'T1 - T0', 'A', {{'time','==','T1'}}, 'B', {{'time','==','T0'}}, 'pair_by', 'subject')
+%   group x change: each subject's change from change{2} to change{1}, compared
+%   between the subjects of A and of B (with S.covariates):
+%     struct('name', 'patient - control', 'A', {{'group','==','patient'}}, 'B', {{'group','==','control'}}, ...
+%         'pair_by', 'subject', 'change', {{{'time','==','T1'}, {'time','==','T0'}}})
+%   (comparisons of different kinds in one struct array: give every one the
+%   fields pair_by, change and covariates, '' or {} where unused)
 S.covariates    = {'age'};      % group comparisons: ANCOVA with these covariates (columns of the table;
                                 % text columns become indicators); {} = Welch t
 S.categorical_covariates = {};  % numeric covariates that code categories (e.g. a site coded 1, 2, 3):

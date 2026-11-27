@@ -9,7 +9,7 @@ nothing, the toolboxes' fingerprints still entering the cache keys),
 `docs/methods.md`, "Filters") and `S.stop_on_error` (false). A field left
 out of `S` takes the fallback of `check_settings.m`, which for a few
 differs from the template: `id_regexp` `''` (the whole file name is the
-ID), `id_column` `'ID'`, `subs_info` `''` (no subject table),
+ID), `id_column` `'ID'`, `subs_info` `''` (the table built from the file names),
 `network_table` `''` (no network features), `covariates` `{}` (the
 template: `{'age'}`) and `comparisons` (none; the template: patient −
 control); start from
@@ -26,5 +26,9 @@ topics:
   `S.measure_windows`) and the matrices (`S.static_matrices`):
   `docs/methods.md`, "Whole recording or windows".
 - **The PSD analysis** (`S.psd`): `docs/psd.md`.
+- **Paired and group × change comparisons, runs without a subject table,
+  exchangeability blocks** (`S.comparisons(i).pair_by`, `.change`,
+  `.covariates`, `S.id_fields`, `S.exchangeability_blocks`): README,
+  section 4, step 2, and the settings table of section 5.
 - **Individual bands** (`S.individual_bands`, `S.bands_individual`,
   `S.iaf`): `docs/individual_alpha_frequency.md`.

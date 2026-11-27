@@ -163,7 +163,7 @@ skipped, reported as incomplete, not failed):
 |---|---|
 | `test_reference_connectivity` | Brainstorm's whole tree, able to start headless (with the `brainstorm.jar` that `tools/fetch_toolboxes.sh` fetches; its anatomy templates are not needed); FieldTrip; ROInets, the copy in var-EEG-FC (github.com/sahar-allouch/var-EEG-FC), unpacked as `Toolboxes/GitHub resources/var-EEG-FC-main/var-EEG-FC-main/+ROInets` |
 | `test_reference_statistics` | PERMUTOOLS (github.com/mickcrosse/PERMUTOOLS) and PALM (github.com/andersonwinkler/PALM, commit 7c00e18), as `Toolboxes/GitHub resources/PERMUTOOLS-master` and `PALM-master` or on the path; statsmodels and wildboottest 0.3.2, in the Python virtual environment `Toolboxes/python-references` (`python3 -m venv python-references`, then `python-references/bin/pip install wildboottest==0.3.2 statsmodels`) or in `python3` (stored statsmodels 0.14.5 values are compared without Python) |
-| `test_static_statistics` | the Brain Connectivity Toolbox (`Toolboxes/BCT`), for the comparison of the graph metrics only |
+| `test_static_statistics` | the Brain Connectivity Toolbox (`Toolboxes/BCT`), for the comparison of the graph metrics only; NBS 1.2, the whole toolbox (nitrc.org/projects/nbs; `Toolboxes/NBS1.2` or on the path), for the paired NBS against `NBSglm` with `GLM.exchange` |
 | `test_static_decisions` | the Bioinformatics Toolbox (`mafdr`), for the comparison of `fdr_bh` only |
 | `test_anatomy` | Brainstorm's whole tree with its ICBM152 template (`brainstorm3/defaults/anatomy/ICBM152`: in Brainstorm's zip, not in its git repository, which `tools/fetch_toolboxes.sh` fetches; copy that folder from the zip of the same version; `tools/make_anatomy.m` needs it too), for `make_anatomy`; a Python with OpenMEEG's package (`pip install openmeeg numpy scipy`) named by the environment variable `OPENMEEG_PYTHON`, for the leadfield of a new cap |
 | `test_tangential_gain` | a Python with OpenMEEG's package named by `OPENMEEG_PYTHON` (about a minute) |
@@ -457,6 +457,54 @@ too often even when the two groups are equally variable (0.120 for
 10 + 30, where permutations give 0.045). With a covariate that differs
 between the groups (age, 5 years more in one group, with an effect on
 every edge) both were slightly above 0.05 (0.065 and 0.072).
+
+Paired comparisons (`pair_by`; `perm_paired_maxT`): the one-sample t of
+each subject's difference, its null from sign flips of the differences,
+the same signs for every column. They are exact when a subject's two
+recordings are exchangeable under the null (then the difference is
+symmetric, whatever the shape of the values), and approximate when the
+difference itself is skewed or with covariates. n subjects recorded
+twice, 5 columns, no change on average, 4,000 datasets per case, 999
+sign flips (with 8 subjects all 2^8 patterns): share with p_unc ≤ 0.05
+in one column and family-wise error of p_maxT at 0.05 (95% CI about
+± 0.007; `tools/validation/paired_null.m`):
+
+| Case | n = 8 | n = 12 | n = 20 | n = 40 |
+|---|---|---|---|---|
+| normal: one test; family-wise | 0.045; 0.054 | 0.051; 0.052 | 0.051; 0.048 | 0.051; 0.056 |
+| skewed values (each recording a standardised chi-square, 4 df) | 0.054; 0.050 | 0.053; 0.053 | 0.050; 0.055 | 0.046; 0.049 |
+| second recording 3 × as variable | 0.050; 0.049 | 0.049; 0.050 | 0.051; 0.054 | 0.051; 0.052 |
+| skewed differences (the change a standardised chi-square, mean 0) | 0.067; 0.129 | 0.071; 0.132 | 0.069; 0.112 | 0.068; 0.095 |
+| a covariate that changes (its uncentred change; Freedman–Lane) | 0.052; 0.049 | 0.048; 0.047 | 0.054; 0.052 | 0.057; 0.052 |
+
+Skewed values do no harm as long as both recordings come from the same
+distribution, nor does a second recording more variable than the first.
+A change that is itself skewed (a few subjects changing much, most
+little, in the opposite direction) breaks the symmetry the sign flips
+rest on: one test rejected at 0.07 and the family's maximum at 0.10–0.13,
+decreasing with more subjects. The paired t and its sign-flip p agree
+with PALM's one-sample test with `-ise`, PERMUTOOLS' `permuttest` and
+FieldTrip's `depsamplesT`, and in the NBS with NBS 1.2's `GLM.exchange`
+(`test_reference_statistics`, `test_static_statistics`).
+
+Exchangeability blocks (`S.exchangeability_blocks`; permutations within
+each block, a variance group per group × block, PALM's `-eb` and `-vg`):
+two sites of 20 recordings, no group difference within either, 5
+columns, 2,000 datasets, 999 permutations (95% CI about ± 0.01;
+`tools/validation/blocks_null.m`): one test; family-wise error at 0.05:
+
+| Case | Permutations over all recordings (1.4.0) | Site as covariate | Blocks | Blocks and site as covariate |
+|---|---|---|---|---|
+| 10 + 10 per site; site 2 higher by 1 SD and 2 × as variable | 0.024; 0.037 | 0.035; 0.054 | 0.037; 0.057 | 0.037; 0.053 |
+| 15 A + 5 B, then 5 A + 15 B; site 2 higher by 1 SD | 0.267; 0.411 | 0.057; 0.057 | 0.047; 0.052 | 0.056; 0.054 |
+| the same, site 2 also 2 × as variable | 0.147; 0.212 | 0.059; 0.053 | 0.049; 0.056 | 0.059; 0.052 |
+
+When the groups are spread unevenly over sites that differ, a
+comparison over all recordings tests the sites as much as the groups
+(0.41); the site as covariate or the blocks remove it, the blocks
+without assuming that the site shifts every value by the same amount,
+and with each site's own variance. The blocks' G, df and p agree with
+PALM's `-eb` and `-vg` (`test_reference_statistics`).
 
 Real connectivity edges are skewed. In the whole-recording matrices of
 real resting-state recordings (two groups, 60 and 78 recordings,

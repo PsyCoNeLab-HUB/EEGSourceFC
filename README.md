@@ -113,7 +113,8 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
    ```
    It puts the code and the toolboxes on the path, stops with the list of
    what is missing, and warns when a toolbox differs from the tested
-   version (`S.toolbox_check`: `'warn'`, `'error'` or `'off'`).
+   version, for FieldTrip and Brainstorm anywhere in the folders the
+   pipeline uses (`S.toolbox_check`: `'warn'`, `'error'` or `'off'`).
 
 ## 3. Try it
 

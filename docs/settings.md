@@ -3,7 +3,8 @@
 The settings of EEGSourceFC are fields of `S`. `pipeline_settings.m`
 lists them with their defaults and meaning, except a few optional ones:
 `S.toolbox_check` (`'warn'`, the default: a toolbox that differs from the
-validated version gives a warning; `'error'` stops; `'off'` reports
+validated version, in the files the pipeline uses or, for FieldTrip and
+Brainstorm, in the whole folders they come from, gives a warning; `'error'` stops; `'off'` reports
 nothing, the toolboxes' fingerprints still entering the cache keys),
 `S.filter_span` (2, read only with `S.filter_transition = 'window'`:
 `docs/methods.md`, "Filters") and `S.stop_on_error` (false). A field left

@@ -59,23 +59,25 @@ step by step · 5 Settings · 6 Outputs · 7 Limits · 8 Tests and validation ·
 - On Windows, FieldTrip's compiled (MEX) files need Microsoft's Visual
   C++ 2010 Redistributable (x64); `setup_toolboxes` stops with this
   remedy when it is missing.
-- Three free toolboxes, not redistributed here (versions tested):
+- Three toolboxes (versions tested):
 
 | Toolbox | Used for |
 |---|---|
-| FieldTrip (commit 0beabe6, April 2023) | reading the files, eLORETA, LCMV |
-| Brainstorm 3 (3.250107, commit 69bbf53) | band-pass filters, region values (only `toolbox/math` and `toolbox/core` are used; the whole folder for another head model) |
-| restingIAF (commit b25db38) | individual alpha frequency (spectral profile, individual bands) |
-| *included:* NBS 1.2 (`3- Analysis/fun/NBS`, unchanged) | network-based statistic |
+| [FieldTrip](https://www.fieldtriptoolbox.org) (commit 0beabe6, April 2023) | reading the files, eLORETA, LCMV |
+| [Brainstorm 3](https://neuroimage.usc.edu/brainstorm) (3.250107, commit 69bbf53) | band-pass filters, region values (only `toolbox/math` and `toolbox/core` are used; the whole folder for another head model) |
+| [restingIAF](https://github.com/corcorana/restingIAF) (commit b25db38) | individual alpha frequency (spectral profile, individual bands) |
+| *included:* [NBS](https://www.nitrc.org/projects/nbs) 1.2 (`3- Analysis/fun/NBS`, unchanged) | network-based statistic |
 
-  The graph metrics follow the Brain Connectivity Toolbox's definitions
-  but do not need it.
-- Only for a cap with non-standard labels: OpenMEEG, as command-line
+  The graph metrics follow the definitions of the
+  [Brain Connectivity Toolbox](https://sites.google.com/site/bctnet/) but
+  do not need it.
+- Only for a cap with non-standard labels: [OpenMEEG](https://openmeeg.github.io), as command-line
   programs or as the Python package (`pip install openmeeg scipy numpy`,
   then `S.openmeeg_python` = that Python).
 - Only for another head model (`tools/make_anatomy.m`): OpenMEEG (above),
   Brainstorm's whole folder with its fix 952475b (`tools/fetch_toolboxes.sh`
-  applies it) and, for T1 MRIs, SPM12 and CAT12, which Brainstorm installs
+  applies it) and, for T1 MRIs, [SPM12](https://www.fil.ion.ucl.ac.uk/spm/) and
+  [CAT12](https://neuro-jena.github.io/cat/), which Brainstorm installs
   as its plugins the first time (`docs/anatomy.md`).
 
 ## 2. Installation

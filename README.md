@@ -167,8 +167,9 @@ sub-02,patient,27,m,18
 Any delimiter, decimal point or comma; `n/a` or empty = missing; IDs are
 read as text (`001` stays `001`, except in an .xlsx cell that holds the
 number 1 formatted as 001: type such IDs as text). An ID that matches no
-recording exactly is matched ignoring case, then leading zeros, when that
-is unambiguous (the matches are printed). Numeric codes of a categorical
+recording exactly is matched ignoring case, then leading zeros, then
+separators at the end (`sub-001_`), when that is unambiguous (the matches
+are printed). Numeric codes of a categorical
 covariate (site 1/2/3) must be listed in `S.categorical_covariates`, or
 they enter as one linear covariate.
 
@@ -176,7 +177,16 @@ they enter as one linear covariate.
   per recording, a column naming the subject and one naming the
   condition. A comparison with `pair_by` (the subject column) compares
   each subject's two recordings (below); a group comparison of such a
-  table would count each subject twice (the table check warns).
+  table would count each subject twice (the table check warns when
+  another comparison pairs the recordings by that column).
+- One row per subject instead: `S.table_id_field` names the token of
+  `S.id_fields` that holds the subject (each recording takes its
+  subject's row), and `S.wide_by = 'time'` turns columns such as
+  `MADRS T0` and `MADRS T1` into a column `MADRS` holding each
+  recording's own value. The table used, one row per recording, is
+  written to `<S.results>/subject_table_used.csv`. Complete settings for
+  one or two recordings per subject, paired or not, with one row per
+  recording or per subject: [docs/subject_tables.md](docs/subject_tables.md).
 - No table (`S.subs_info = ''`): `S.id_fields`, a regular expression
   with named tokens, reads the columns from the file names, e.g.
   `'(?<subject>sub-\d+)_ses-(?<time>\d)'` gives the columns `subject` and
@@ -492,6 +502,7 @@ goes next to it with `S.analysis_name`: `Statistics/<run>_<name>/`):
 | `S.filter_transition`, `S.edge_trim`, `S.min_segment` | `'brainstorm'`, 1, 6 | band-pass width (`docs/methods.md`), seconds dropped at each edge of a piece, shortest piece kept (6 s: the 6 s AEC windows of the window mean, when asked for, fit in every piece, so the whole-recording matrices and the window mean use the same data; 4 keeps more of a recording cut into short pieces with `'full'` only) |
 | `S.subs_info`, `S.id_column`, `S.group_column`, `S.groups` | `participants.tsv`, `participant_id`, `group`, control/patient | the subject table (`''`: built from the file names); `S.group_column = ''`: the group is the start of the ID (a column `group` is added for the comparisons) |
 | `S.id_fields` | none | columns read from the file names (named tokens of a regular expression), added to the table or making it |
+| `S.table_id_field`, `S.wide_by` | none | one row per subject: the token of `S.id_fields` holding the subject, each recording taking its subject's row; columns per time point: the token whose values end column names (`MADRS T0`, `MADRS T1` give `MADRS`, each recording's own value). Examples: `docs/subject_tables.md` |
 | `S.comparisons`, `S.covariates`, `S.categorical_covariates` | patient − control, age, none | comparisons (conditions on the table's columns; `pair_by`: paired, with `change`: group × change, `covariates`: those of a paired comparison), covariates (text columns become indicators; numeric codes too when listed as categorical) |
 | `S.exchangeability_blocks` | none | column of the blocks (site, dataset): permutations within them, a variance group per group × block |
 | `S.correlations`, `S.covariate_sets` | none | correlation sets: columns (regular expression), subjects, covariates; a covariate set tests a correlation set again with other covariates. A covariate that is not a column of the subject table stops the run before anything is computed. Recordings pooled from several datasets or sites: give the dataset or site column to the correlations' covariates too, and pool only datasets with no participant in two of them |

@@ -782,7 +782,7 @@ Cite EEGSourceFC as given in `CITATION.cff` (on GitHub: "Cite this
 repository"):
 
 > Aubonnet R (2026). *EEGSourceFC: static EEG source connectivity and power
-> spectra.* Version 1.4.1, MATLAB software.
+> spectra.* Version 1.5.0, MATLAB software.
 > <https://github.com/PsyCoNeLab-HUB/EEGSourceFC>
 
 Please also cite:

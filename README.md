@@ -776,6 +776,15 @@ settings or code (not one failed family per output: the adjustment over
 families would cover fewer families); a recording whose stage 1 failed
 after some bands were saved is left out of every band.
 
+Version 1.5.2 changes figures, and a few outputs. With
+`S.exchangeability_blocks`, the NBS's `edges_<comparison>_<matrix>.csv`,
+`enrichment_<matrix>.csv` and edge figures give the test's own statistic
+(variances per group and block), not one computed without the blocks;
+without blocks they are unchanged. The PSD analysis's figures, the g
+columns of `region_power_check.csv` and the means, g and r of
+`vertex_values_<inverse>.mat` take only the recordings its tests use (a
+group of `S.groups`); they change only when the table holds others.
+
 ## More detail
 
 - `docs/methods.md`: filters (with each band's filter length and
@@ -796,7 +805,7 @@ Cite EEGSourceFC as given in `CITATION.cff` (on GitHub: "Cite this
 repository"):
 
 > Aubonnet R (2026). *EEGSourceFC: static EEG source connectivity and power
-> spectra.* Version 1.5.1, MATLAB software.
+> spectra.* Version 1.5.2, MATLAB software.
 > <https://github.com/PsyCoNeLab-HUB/EEGSourceFC>
 
 Please also cite:

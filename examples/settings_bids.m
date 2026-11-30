@@ -1,10 +1,15 @@
 function S = settings_bids()
-%SETTINGS_BIDS Template: a BIDS dataset recorded with a standard cap, two groups.
+%SETTINGS_BIDS Template: a BIDS dataset recorded with a standard cap, one recording per subject, two groups.
 %   S = settings_bids(): copy this file, rename it (settings_mystudy.m) and
 %   edit the paths, columns, groups and scores. Every field not set here
-%   keeps the default of pipeline_settings.m.
-%       addpath('examples');  S = setup_toolboxes(settings_mystudy());
-%       run_all(S);  run_statistics(S);
+%   keeps the default of pipeline_settings.m. The examples of the other
+%   designs (two recordings per subject; docs/subject_tables.md):
+%     settings_one_row_per_recording.m         one row per recording, not paired
+%     settings_one_row_per_recording_paired.m  one row per recording, paired
+%     settings_one_row_per_subject.m           one row per subject, not paired
+%     settings_one_row_per_subject_paired.m    one row per subject, paired
+%     settings_no_subject_table.m              no table: groups and times from the file names
+%       addpath('examples');  run_full_pipeline(settings_mystudy());
 S = pipeline_settings();
 S.results = '/data/mystudy/derivatives/eegsourcefc';   % outside the code folder
 
